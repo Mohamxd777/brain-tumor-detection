@@ -1,25 +1,23 @@
 # Brain Tumor Detection in MRI
 
-**Status:** Project description only; implementation has not started.
+**Status:** Planning stage; implementation has not started.
 
-## Goal
+## Overview
 
-Determine whether a brain MRI slice contains a tumor and classify it as **glioma**, **meningioma**, **pituitary tumor**, or **no tumor** using image processing and classical machine learning.
+Brain tumor detection and classification from MRI slices using image processing and classical machine learning. The project distinguishes tumor from no tumor and classifies slices as **glioma**, **meningioma**, **pituitary tumor**, or **no tumor**.
 
-
-[Download the Brain Tumor MRI Dataset on Kaggle](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset)
 ## Dataset
 
-Use the **Brain Tumor MRI Dataset**, containing **7,023 MRI images across four classes**. Image dimensions vary, so crop the black margins and resize images before extracting features. Dataset files are not included in this repository.
+The [Brain Tumor MRI Dataset on Kaggle](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) contains **7,023 MRI images across four classes**. Image dimensions vary, so black margins are cropped and images are resized before feature extraction. Dataset files are not included in this repository.
 
-## Required image processing
+## Image processing pipeline
 
-1. **Preprocess the MRI:** find the bounding box of the head, crop the black margins, resize to a consistent resolution, and normalize intensity using contrast stretching or histogram equalization.
-2. **Remove the skull:** threshold the head and strongly erode the head mask to retain an approximate brain region.
-3. **Segment a tumor candidate:** select bright pixels inside the brain using a high intensity percentile, apply morphological opening, and retain the largest connected component as the candidate region. Inspect its compactness and handle images where no candidate remains.
-4. **Describe its location:** record whether the candidate lies near the center, near the base, or at the edge of the brain.
+1. **Preprocessing:** find the bounding box of the head, crop black margins, resize to a consistent resolution, and normalize intensity using contrast stretching or histogram equalization.
+2. **Skull removal:** threshold the head and strongly erode the head mask to retain an approximate brain region.
+3. **Tumor candidate segmentation:** select bright pixels inside the brain using a high intensity percentile, apply morphological opening, and retain the largest connected component. Inspect compactness and handle images where no candidate remains.
+4. **Location analysis:** record whether the candidate lies near the center, near the base, or at the edge of the brain.
 
-The segmented region is a heuristic candidate, not a confirmed tumor. Inspect intermediate masks because bright normal structures and erosion can affect the result.
+The segmented region is a heuristic candidate, not a confirmed tumor. Intermediate masks should be inspected because bright normal structures and erosion can affect the result.
 
 ## Features
 
@@ -30,24 +28,24 @@ The segmented region is a heuristic candidate, not a confirmed tumor. Inspect in
 - Texture within the candidate using gray-level co-occurrence matrices (GLCM) and local binary patterns (LBP).
 - Left/right brain symmetry difference.
 
-Define consistent feature values and a missing-candidate indicator when segmentation produces no region.
+Images with no segmented candidate will use consistent feature values and a missing-candidate indicator.
 
 ## Machine learning
 
-Compare **Random Forest** and **Support Vector Machine (SVM)** models on two tasks:
+**Random Forest** and **Support Vector Machine (SVM)** models will be compared on two tasks:
 
 1. **Binary classification:** tumor versus no tumor.
 2. **Four-class classification:** glioma, meningioma, pituitary tumor, or no tumor.
 
-Fit preprocessing and feature scaling on training data only. Tune models using validation data and report final performance on held-out test data. Where patient identifiers are available, keep images from the same patient in one split to reduce leakage.
+Preprocessing and feature scaling will be fitted on training data only. Models will be tuned using validation data and evaluated on held-out test data. Where patient identifiers are available, images from the same patient will stay in one split to reduce leakage.
 
-Evaluate accuracy, per-class precision, recall, F1-score, and confusion matrices. Compare the models on the same splits.
+Evaluation will include accuracy, per-class precision, recall, F1-score, and confusion matrices, using the same splits for both models.
 
-## Extra work for full marks
+## Visualization and position analysis
 
-- Draw the candidate tumor outline in color on the original MRI slice, mapping the processed mask back to the original coordinates.
-- Visualize candidate positions by class and show how position helps distinguish pituitary tumors near the base of the brain from other classes.
-- Compare model performance with and without position features to measure their contribution. Account for image orientation and slice plane when interpreting location.
+- Overlay the candidate tumor outline in color on the original MRI slice by mapping the processed mask back to the original coordinates.
+- Visualize candidate positions by class to examine how position helps distinguish pituitary tumors near the base of the brain from other classes.
+- Compare model performance with and without position features to measure their contribution. Image orientation and slice plane will be considered when interpreting location.
 
 ## Planned deliverables
 
