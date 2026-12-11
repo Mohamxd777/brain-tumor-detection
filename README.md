@@ -7,6 +7,8 @@
 
 Determine whether a brain MRI slice contains a tumor and classify it as **glioma**, **meningioma**, **pituitary tumor**, or **no tumor** using image processing and classical machine learning.
 
+
+[Download the Brain Tumor MRI Dataset on Kaggle](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset)
 ## Dataset
 
 Use the **Brain Tumor MRI Dataset**, containing **7,023 MRI images across four classes**. Image dimensions vary, so crop the black margins and resize images before extracting features. Dataset files are not included in this repository.
