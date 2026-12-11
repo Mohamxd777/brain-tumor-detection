@@ -1,6 +1,5 @@
-# Project 12: Brain Tumor Detection in MRI
+# Brain Tumor Detection in MRI
 
-**Difficulty:** 3  
 **Status:** Project description only; implementation has not started.
 
 ## Goal
