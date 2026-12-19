@@ -1,0 +1,62 @@
+[
+  {
+    "label": "glioma",
+    "url": "assets/slices/glioma-1.jpg",
+    "source": "Testing/glioma/Te-gl_348.jpg"
+  },
+  {
+    "label": "glioma",
+    "url": "assets/slices/glioma-2.jpg",
+    "source": "Testing/glioma/Te-gl_279.jpg"
+  },
+  {
+    "label": "glioma",
+    "url": "assets/slices/glioma-3.jpg",
+    "source": "Testing/glioma/Te-gl_140.jpg"
+  },
+  {
+    "label": "meningioma",
+    "url": "assets/slices/meningioma-1.jpg",
+    "source": "Testing/meningioma/Te-me_254.jpg"
+  },
+  {
+    "label": "meningioma",
+    "url": "assets/slices/meningioma-2.jpg",
+    "source": "Testing/meningioma/Te-aug-me_48.jpg"
+  },
+  {
+    "label": "meningioma",
+    "url": "assets/slices/meningioma-3.jpg",
+    "source": "Testing/meningioma/Te-me_157.jpg"
+  },
+  {
+    "label": "pituitary",
+    "url": "assets/slices/pituitary-1.jpg",
+    "source": "Testing/pituitary/Te-pi_288.jpg"
+  },
+  {
+    "label": "pituitary",
+    "url": "assets/slices/pituitary-2.jpg",
+    "source": "Testing/pituitary/Te-pi_351.jpg"
+  },
+  {
+    "label": "pituitary",
+    "url": "assets/slices/pituitary-3.jpg",
+    "source": "Testing/pituitary/Te-pi_129.jpg"
+  },
+  {
+    "label": "notumor",
+    "url": "assets/slices/notumor-1.jpg",
+    "source": "Testing/notumor/Te-no_178.jpg"
+  },
+  {
+    "label": "notumor",
+    "url": "assets/slices/notumor-2.jpg",
+    "source": "Testing/notumor/Te-no_40.jpg"
+  },
+  {
+    "label": "notumor",
+    "url": "assets/slices/notumor-3.jpg",
+    "source": "Testing/notumor/Te-no_140.jpg"
+  }
+]

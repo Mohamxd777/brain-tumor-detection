@@ -1,0 +1,118 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive course project for exploring brain MRI image processing and slice classification.">
+  <meta name="theme-color" content="#11131b">
+  <title>MRI Slice Lab | Brain Tumor Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <a href="#lab" class="skip">Skip to slice lab</a>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top"><span class="scan-icon" aria-hidden="true"></span>MRI Slice Lab</a>
+      <nav aria-label="Main navigation"><a href="#pipeline">Pipeline</a><a href="#results">Study results</a><a class="nav-cta" href="#lab">Open lab <span aria-hidden="true">↗</span></a></nav>
+    </div>
+  </header>
+  <main id="top">
+    <section class="wrap hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> CCS4505 · Digital Image Processing</p>
+        <h1 id="page-title">From MRI slice<br>to <em>model output.</em></h1>
+        <p class="intro">Follow a brain MRI through cropping, masking, and feature extraction. Then compare how two classical machine-learning models classify the same slice.</p>
+        <div class="actions"><a class="button primary" href="#lab">Explore the slice lab <span aria-hidden="true">↗</span></a><a class="text-link" href="#pipeline">Read the pipeline <span aria-hidden="true">↓</span></a></div>
+        <dl class="credit"><dt>Supervised by</dt><dd>Dr. Hagar Loay <span>·</span> Dr. Ahmed Hamza</dd></dl>
+      </div>
+      <figure class="hero-figure">
+        <div class="hero-top"><span><i></i> MRI PIPELINE PREVIEW</span><span>EXAMPLE SLICE</span></div>
+        <div class="hero-pair">
+          <div><img src="assets/hero-original.webp" alt="Original grayscale brain MRI slice" fetchpriority="high"><span>Original slice</span></div>
+          <div><img src="assets/hero-overlay.webp" alt="The same MRI with the computed candidate outlined in cyan" fetchpriority="high"><span>Candidate outline</span></div>
+        </div>
+        <figcaption>The cyan contour marks the pipeline's selected bright region.</figcaption>
+      </figure>
+    </section>
+    <div class="wrap stat-strip" aria-label="Dataset and pipeline at a glance">
+      <div><strong>2,000</strong><span>Training slices</span></div><div><strong>600</strong><span>Held-out slices</span></div><div><strong>38</strong><span>Image features</span></div><div><strong>4</strong><span>Output classes</span></div>
+    </div>
+
+    <section class="wrap section" id="lab" aria-labelledby="lab-title">
+      <div class="section-head"><div><p class="eyebrow"><span></span> Interactive experiment</p><h2 id="lab-title">Slice lab</h2></div><p>Upload a slice or draw a held-out sample, choose a method, and inspect each intermediate image.</p></div>
+      <p class="notice"><span aria-hidden="true">ⓘ</span><strong>Educational course project. Not for medical use or diagnosis.</strong> Use only public or anonymized images. Uploaded files are processed in your browser.</p>
+      <div class="lab-grid">
+        <aside class="controls" aria-label="Slice and method controls">
+          <h3>Input slice</h3>
+          <label class="drop" id="drop" for="upload"><span aria-hidden="true">↑</span><strong>Upload an image</strong><small>JPEG, PNG, or WebP · up to 10 MB</small></label>
+          <input id="upload" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+          <button id="random" class="button secondary full" type="button">Random sample <span aria-hidden="true">⤨</span></button>
+          <p id="source" class="source">Loading held-out examples…</p>
+
+          <div class="rule"></div>
+          <h3>Processing settings</h3>
+          <label for="normalization">Normalization</label>
+          <select id="normalization"><option value="stretch">Percentile stretch</option><option value="hist_eq">Histogram equalization</option><option value="clahe">CLAHE</option></select>
+          <label for="family">Classifier</label>
+          <select id="family"><option value="svm">RBF SVM</option><option value="forest">Random Forest</option></select>
+          <label for="route">Classification route</label>
+          <select id="route"><option value="cascade">Two-stage</option><option value="direct">Direct four-class</option></select>
+          <button id="run" class="button primary full" type="button" disabled>Run pipeline <span aria-hidden="true">→</span></button>
+          <p class="control-note">Both classifiers use models fitted on the stretch-normalized training features.</p>
+        </aside>
+
+        <div class="workspace" id="workspace" aria-busy="false">
+          <div class="workspace-top"><div><span class="live-dot"></span><strong>Image viewer</strong></div><span id="dimensions">Grayscale MRI</span></div>
+          <div id="stage-tabs" class="stage-tabs" role="group" aria-label="Pipeline stages"></div>
+          <div class="viewer" id="viewer">
+            <div class="frame" id="frame">
+              <img id="stage-image" src="assets/hero-original.webp" alt="Original example MRI slice">
+              <img id="before-image" class="before-image" alt="" hidden>
+              <div class="divider" id="divider" hidden aria-hidden="true"></div>
+            </div>
+            <div id="output" class="output" hidden></div>
+          </div>
+          <div class="viewer-caption"><div><h3 id="stage-title">Original slice</h3><p id="stage-description">The input image is decoded in grayscale before the pipeline runs.</p></div><div class="stage-navigation"><button id="prev" aria-label="Previous stage" disabled type="button">←</button><button id="next" aria-label="Next stage" disabled type="button">→</button></div></div>
+          <div id="reveal-control" class="reveal-control" hidden><label for="reveal">Original ↔ outline</label><input type="range" id="reveal" value="15" min="0" max="100" aria-label="Reveal original slice over candidate outline"></div>
+          <p id="status" class="status" role="status" aria-live="polite">Select a sample or upload a slice to begin.</p>
+        </div>
+      </div>
+      <div class="compare">
+        <div class="compare-head"><div><h3>Compare normalization</h3><p>Run a second method on the same slice. The selected classifier and route are held fixed.</p></div>
+          <div class="compare-controls"><label for="compare-method" class="visually-hidden">Second normalization method</label><select id="compare-method"><option value="hist_eq">Histogram equalization</option><option value="stretch">Percentile stretch</option><option value="clahe">CLAHE</option></select><button id="compare-run" type="button" class="button secondary" disabled>Compare <span aria-hidden="true">⇄</span></button></div>
+        </div>
+        <div id="comparison" class="compare-grid" hidden></div>
+      </div>
+    </section>
+
+    <section class="wrap section method-section" id="pipeline" aria-labelledby="pipeline-title">
+      <div class="section-head"><div><p class="eyebrow"><span></span> Methods</p><h2 id="pipeline-title">The full pipeline</h2></div><p>Each step corresponds to an image or measurement you can inspect in the lab.</p></div>
+      <div class="method-grid">
+        <article><span>01</span><h3>Crop and resize</h3><p>Find the largest outer contour, crop the background, then pad the resized slice to 256 × 256 pixels without changing its aspect ratio.</p></article>
+        <article><span>02</span><h3>Denoise and normalize</h3><p>A 3 × 3 median filter reduces isolated intensity spikes. Choose 1st–99th percentile stretching, global histogram equalization, or local contrast enhancement with CLAHE.</p></article>
+        <article><span>03</span><h3>Estimate the brain mask</h3><p>Otsu thresholding proposes a head mask. Hole filling, largest-component selection, and erosion give the approximate inner region.</p></article>
+        <article><span>04</span><h3>Select a bright candidate</h3><p>Keep pixels at or above the 95th percentile inside the estimate. Morphological opening removes specks before the largest region is outlined in the original image.</p></article>
+        <article><span>05</span><h3>Measure 38 features</h3><p>Summarize shape, contrast, texture, centroid, and left–right symmetry. These numeric values, including the empty-candidate flag, are the models' inputs.</p></article>
+        <article><span>06</span><h3>Classify the slice</h3><p>The two-stage model routes slices with an estimated tumor probability of at least 0.50 to a subtype model. The direct model chooses among all four labels at once.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap section evidence" id="results" aria-labelledby="results-title">
+      <div class="section-head"><div><p class="eyebrow"><span></span> Saved Colab experiment</p><h2 id="results-title">Read the results</h2></div><p>600 held-out slices from the official test folders. These are the notebook's reported results.</p></div>
+      <div class="evidence-grid">
+        <div class="results-card">
+          <table><caption class="visually-hidden">Held-out model accuracy</caption><thead><tr><th>Model</th><th>Tumor gate</th><th>Two-stage</th><th>Direct</th></tr></thead><tbody><tr><th scope="row">Random Forest</th><td>90.0%</td><td>71.3%</td><td>72.5%</td></tr><tr><th scope="row">RBF SVM</th><td>91.8%</td><td>73.8%</td><td>74.7%</td></tr><tr><th scope="row">Size + brightness</th><td>—</td><td>—</td><td>75.3%</td></tr></tbody></table>
+          <p>The shortcut baseline scored highest on this test. The published-mask Dice check also found low overlap between the selected bright regions and manual contours.</p>
+        </div>
+        <figure class="matrix"><img src="assets/confusion-matrices.png" alt="Confusion matrices for the SVM binary gate, subtype classifier, and end-to-end predictions" loading="lazy"><figcaption>From left to right: binary gate, subtype classification, and two-stage classification.</figcaption></figure>
+      </div>
+      <div class="project-links"><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/methodology.md">Code walkthrough ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/brain_tumor_template.ipynb">Colab notebook ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/report.pdf">Course report ↗</a></div>
+    </section>
+  </main>
+  <footer class="footer"><div class="wrap footer-content"><div><a class="brand" href="#top"><span class="scan-icon" aria-hidden="true"></span>MRI Slice Lab</a><p>Educational course project. Not for medical use or diagnosis.</p></div><div><strong>Supervised by Dr. Hagar Loay and Dr. Ahmed Hamza</strong><p>Example images from Masoud Nickparvar, <a href="https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset">Brain Tumor MRI Dataset</a>, CC BY 4.0.</p></div></div></footer>
+</body>
+</html>
