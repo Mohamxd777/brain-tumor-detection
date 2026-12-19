@@ -20,8 +20,8 @@ The saved Colab run used Python 3.13.18, OpenCV 5.1.0, scikit-learn 1.6.1, and s
 For the live demo, upload an image in the Colab Files panel. After running the training cells, use:
 
 ```python
-label, confidence, steps = predict("/content/example.jpg")
-print(f"{label} ({confidence:.1%})")
+label, score, steps = predict("/content/example.jpg")
+print(f"{label} (model score {score:.1%})")
 show_steps(steps)
 ```
 
@@ -29,12 +29,12 @@ show_steps(steps)
 
 - The official Kaggle folders define the train/test split. Perceptual fingerprint screening removes cross-folder copies from training before sampling 500 training and 150 test images per class.
 - The pipeline crops and pads each slice, normalizes intensities, erodes a head mask, then uses a high percentile and morphological opening to select a bright candidate. The notebook draws the candidate outline on the original image.
-- Random Forest and RBF SVM are compared as two-stage and direct four-class models. The two-stage gate detects tumor, then its subtype classifier distinguishes the three tumor classes. Hyperparameter selection uses five training folds. Held-out evaluation includes the stage and end-to-end confusion matrices, a shortcut baseline, and controlled image perturbations.
-- The 30 Dice references are published hand-delineated masks credited below. The team should confirm with the instructor whether published masks meet the submission requirement for team-drawn masks. The Kaggle folder labels lack patient IDs, and the centroid plots use image coordinates across mixed views. Classifier scores, candidate overlap, and shortcut performance are reported separately.
+- Random Forest and RBF SVM are compared as two-stage and direct four-class models. A tumor score of 0.5 or higher sends the slice to the subtype classifier. Hyperparameter selection uses five training folds. Held-out evaluation includes the stage and end-to-end confusion matrices, a shortcut baseline, and controlled image perturbations.
+- The notebook lists the IDs of the 30 published hand-delineated masks used for Dice. The team should confirm with the instructor whether published masks meet the submission requirement for team-drawn masks. The Kaggle folder labels lack patient IDs, and the centroid plots use image coordinates across mixed views.
 
 ## Saved results
 
-The selected two-stage SVM reached 91.7% accuracy for tumor detection and 74.2% end to end on 600 held-out images. The direct SVM reached 74.7%. A model using image size, crop and global brightness reached 75.3%, indicating that those dataset cues alone carry substantial label information. The report gives the stage-level metrics, low Dice scores, and failure examples.
+The selected two-stage SVM reached 91.8% accuracy for tumor detection and 73.8% end to end on 600 held-out images. The direct SVM reached 74.7%. A model using image size, crop and global brightness reached 75.3%, indicating that those dataset cues alone carry substantial label information. The report gives the stage-level metrics, low Dice scores, and failure examples.
 
 ## Data credits
 

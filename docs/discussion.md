@@ -41,17 +41,17 @@ Open the notebook and the report during rehearsal. Each teammate should be able 
 
 ## Models and evaluation
 
-29. **What does the gate control?** It sends predicted tumor slices to the subtype model and assigns the rest to no tumor.
+29. **What does the gate control?** It sends slices with an estimated tumor probability of at least 0.5 to the subtype model and assigns the rest to no tumor.
 30. **What data trains the subtype model?** Only slices whose training label is a tumor subtype.
 31. **What does the direct comparison test?** Whether predicting all four labels with one classifier improves the final result on the same held-out data.
 32. **Why standardize inside the pipeline?** Each training fold estimates its own feature scales. SVM distances depend on those scales.
-33. **How is the model family chosen?** The two-stage balanced accuracy from training-fold predictions selects the demo family.
+33. **How is the model family chosen?** Two-stage balanced accuracy on training-fold predictions selects the demo family. Those predictions reuse the tuned settings, so the held-out score is the better estimate of performance on unseen slices.
 34. **What is balanced accuracy?** The mean recall across classes, giving every class equal weight.
 35. **Why report both subtype and end-to-end matrices?** The former examines subtype errors among true tumor slices. The latter includes gate misses and false positives.
 36. **What does the shortcut baseline see?** Original width and height, crop fraction, and simple global intensity statistics.
 37. **Why use permutation importance?** Shuffling a feature in a held-out training fold measures how the fitted model's score responds to disturbing that feature.
 38. **What does the robustness test control?** Every perturbation is applied to the same 50 held-out slices using the already fitted models.
-39. **What does the displayed confidence represent?** The fitted gate probability, multiplied by the conditional subtype probability on a tumor route.
+39. **What does the displayed score represent?** The fitted score for the chosen gate outcome, multiplied by the conditional subtype probability on a tumor route.
 40. **How would we improve generalization evidence?** Evaluate on an independent source with patient-level split information and compare performance across orientations.
 
 ## Demo rehearsal
