@@ -1,58 +1,42 @@
 # Brain Tumor Detection in MRI
 
-**Status:** Planning stage; implementation has not started.
+CCS4505 Digital Image Processing, Project 12. This classroom project uses classical image processing and scikit-learn to classify MRI slices as glioma, meningioma, pituitary tumor, or no tumor.
 
-## Overview
+## Submission files
 
-Brain tumor detection and classification from MRI slices using image processing and classical machine learning. The project distinguishes tumor from no tumor and classifies slices as **glioma**, **meningioma**, **pituitary tumor**, or **no tumor**.
+- [Colab notebook](brain_tumor_template.ipynb) with saved outputs, from preprocessing through the final evaluation.
+- [Project report](docs/report.pdf) with the method, test results, figures, feature table, and failure analysis.
+- [Feature table](features.csv) with one row per image, its label and split, and 38 computed features.
+- [Discussion preparation](docs/discussion.md) with 40 review questions and a demo walkthrough.
 
-## Dataset
+## Run in Colab
 
-The [Brain Tumor MRI Dataset on Kaggle](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) contains **7,023 MRI images across four classes**. Image dimensions vary, so black margins are cropped and images are resized before feature extraction. Dataset files are not included in this repository.
+1. Open [Google Colab](https://colab.research.google.com/), select **File → Upload notebook**, and choose `brain_tumor_template.ipynb`.
+2. Select a CPU runtime and **Runtime → Run all**. KaggleHub fetches the classification images. The last section downloads the published Dice reference images and masks.
+3. Generated figures, metrics, split lists, caches, and the feature CSV are available in `/content/mri_outputs/`. To reuse an extracted dataset or persist outputs, set `MRI_DATA_DIR` and `MRI_WORK_DIR` before the setup cell.
 
-## Image processing pipeline
+The saved Colab run used Python 3.13.18, OpenCV 5.1.0, scikit-learn 1.6.1, and scikit-image 0.25.2.
 
-1. **Preprocessing:** find the bounding box of the head, crop black margins, resize to a consistent resolution, and normalize intensity using contrast stretching or histogram equalization.
-2. **Skull removal:** threshold the head and strongly erode the head mask to retain an approximate brain region.
-3. **Tumor candidate segmentation:** select bright pixels inside the brain using a high intensity percentile, apply morphological opening, and retain the largest connected component. Inspect compactness and handle images where no candidate remains.
-4. **Location analysis:** record whether the candidate lies near the center, near the base, or at the edge of the brain.
+For the live demo, upload an image in the Colab Files panel. After running the training cells, use:
 
-The segmented region is a heuristic candidate, not a confirmed tumor. Intermediate masks should be inspected because bright normal structures and erosion can affect the result.
+```python
+label, confidence, steps = predict("/content/example.jpg")
+print(f"{label} ({confidence:.1%})")
+show_steps(steps)
+```
 
-## Features
+## Experiment design
 
-- Candidate area, including area relative to the brain mask.
-- Solidity and eccentricity.
-- Mean and maximum intensity inside the candidate.
-- Candidate centroid relative to the brain bounding box.
-- Texture within the candidate using gray-level co-occurrence matrices (GLCM) and local binary patterns (LBP).
-- Left/right brain symmetry difference.
+- The official Kaggle folders define the train/test split. Perceptual fingerprint screening removes cross-folder copies from training before sampling 500 training and 150 test images per class.
+- The pipeline crops and pads each slice, normalizes intensities, erodes a head mask, then uses a high percentile and morphological opening to select a bright candidate. The notebook draws the candidate outline on the original image.
+- Random Forest and RBF SVM are compared as two-stage and direct four-class models. The two-stage gate detects tumor, then its subtype classifier distinguishes the three tumor classes. Hyperparameter selection uses five training folds. Held-out evaluation includes the stage and end-to-end confusion matrices, a shortcut baseline, and controlled image perturbations.
+- The 30 Dice references are published hand-delineated masks credited below. The team should confirm with the instructor whether published masks meet the submission requirement for team-drawn masks. The Kaggle folder labels lack patient IDs, and the centroid plots use image coordinates across mixed views. Classifier scores, candidate overlap, and shortcut performance are reported separately.
 
-Images with no segmented candidate will use consistent feature values and a missing-candidate indicator.
+## Saved results
 
-## Machine learning
+The selected two-stage SVM reached 91.7% accuracy for tumor detection and 74.2% end to end on 600 held-out images. The direct SVM reached 74.7%. A model using image size, crop and global brightness reached 75.3%, indicating that those dataset cues alone carry substantial label information. The report gives the stage-level metrics, low Dice scores, and failure examples.
 
-**Random Forest** and **Support Vector Machine (SVM)** models will be compared on two tasks:
+## Data credits
 
-1. **Binary classification:** tumor versus no tumor.
-2. **Four-class classification:** glioma, meningioma, pituitary tumor, or no tumor.
-
-Preprocessing and feature scaling will be fitted on training data only. Models will be tuned using validation data and evaluated on held-out test data. Where patient identifiers are available, images from the same patient will stay in one split to reduce leakage.
-
-Evaluation will include accuracy, per-class precision, recall, F1-score, and confusion matrices, using the same splits for both models.
-
-## Visualization and position analysis
-
-- Overlay the candidate tumor outline in color on the original MRI slice by mapping the processed mask back to the original coordinates.
-- Visualize candidate positions by class to examine how position helps distinguish pituitary tumors near the base of the brain from other classes.
-- Compare model performance with and without position features to measure their contribution. Image orientation and slice plane will be considered when interpreting location.
-
-## Planned deliverables
-
-- An image-processing pipeline with intermediate visualizations.
-- A feature extraction pipeline.
-- Binary and four-class Random Forest and SVM experiments.
-- Evaluation results and confusion matrices.
-- Colored tumor-candidate overlays and a position-feature analysis.
-
-This is an educational image-classification project, not a clinical diagnostic system.
+- Masoud Nickparvar, [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset), CC BY 4.0.
+- Jun Cheng, [Brain Tumor Dataset](https://doi.org/10.6084/m9.figshare.1512427), CC BY 4.0. The notebook reads the [PNG conversion by Srushrey](https://huggingface.co/datasets/Srushrey/Figshare_Brain_Tumor) for Dice.
