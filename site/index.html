@@ -46,7 +46,7 @@
       </figure>
     </section>
     <div class="wrap stat-strip" aria-label="Dataset and pipeline at a glance">
-      <div><strong>2,000</strong><span>Training slices</span></div><div><strong>600</strong><span>Held-out slices</span></div><div><strong>38</strong><span>Image features</span></div><div><strong>4</strong><span>Output classes</span></div>
+      <div><strong>1,998</strong><span>Cleaned train slices</span></div><div><strong>600</strong><span>Held-out slices</span></div><div><strong>31</strong><span>Cleaned features (v2)</span></div><div><strong>4</strong><span>Output classes</span></div>
     </div>
 
     <section class="wrap section" id="lab" aria-labelledby="lab-title">
@@ -64,6 +64,7 @@
             <button type="button" data-class="pituitary">Pituitary</button>
             <button type="button" data-class="notumor">No tumor</button>
           </div>
+          <button id="failure-preset" class="button secondary full preset-btn" type="button">Inspect tricky case <span aria-hidden="true">⚠</span></button>
           <p id="source" class="source">Loading held-out examples…</p>
 
           <div class="rule"></div>
@@ -104,7 +105,10 @@
 
         <div class="workspace" id="workspace" aria-busy="false">
           <div class="progress-track" id="progress-track" hidden><span class="progress-fill" id="progress-fill"></span></div>
-          <div class="workspace-top"><div><span class="live-dot"></span><strong>Image viewer</strong></div><span id="dimensions">Grayscale MRI</span></div>
+          <div class="workspace-top">
+            <div><span class="live-dot"></span><strong>Image viewer</strong></div>
+            <div class="workspace-meta"><span id="pixel-probe" class="pixel-probe" hidden></span><span id="dimensions">Grayscale MRI</span></div>
+          </div>
           <div id="stage-tabs" class="stage-tabs" role="group" aria-label="Pipeline stages"></div>
           <div class="viewer" id="viewer">
             <div class="frame" id="frame">
@@ -118,6 +122,7 @@
           <div class="viewer-caption">
             <div><h3 id="stage-title">Original slice</h3><p id="stage-description">The input image is decoded in grayscale before the pipeline runs.</p></div>
             <div class="stage-navigation">
+              <button id="zoom-toggle" class="download-btn" type="button" hidden aria-pressed="false" title="Toggle 2x zoom">Zoom 2×</button>
               <button id="download-overlay" class="download-btn" type="button" hidden title="Download candidate outline PNG">Download PNG</button>
               <button id="prev" aria-label="Previous stage" disabled type="button">←</button>
               <button id="next" aria-label="Next stage" disabled type="button">→</button>
@@ -148,13 +153,24 @@
     </section>
 
     <section class="wrap section evidence" id="results" aria-labelledby="results-title">
-      <div class="section-head"><div><p class="eyebrow"><span></span> Saved Colab experiment</p><h2 id="results-title">Read the results</h2></div><p>600 held-out slices from the official test folders. These are the notebook's reported results.</p></div>
+      <div class="section-head"><div><p class="eyebrow"><span></span> Saved Colab &amp; Section 7 results</p><h2 id="results-title">Read the results</h2></div><p>600 held-out slices evaluated once after fingerprint-grouped 5-fold CV tuning on the cleaned 31-feature table (<code>features_v2.csv</code>).</p></div>
       <div class="evidence-grid">
         <div class="results-card">
-          <table><caption class="visually-hidden">Held-out model accuracy</caption><thead><tr><th>Model</th><th>Tumor gate</th><th>Two-stage</th><th>Direct</th></tr></thead><tbody><tr><th scope="row">Random Forest</th><td>90.0%</td><td>71.3%</td><td>72.5%</td></tr><tr><th scope="row">RBF SVM</th><td>91.8%</td><td>73.8%</td><td>74.7%</td></tr><tr><th scope="row">Size + brightness</th><td>—</td><td>—</td><td>75.3%</td></tr></tbody></table>
-          <p>The shortcut baseline scored highest on this test. The published-mask Dice check also found low overlap between the selected bright regions and manual contours.</p>
+          <table>
+            <caption class="visually-hidden">Held-out model performance on features_v2.csv</caption>
+            <thead><tr><th>Evaluation (SVM on v2)</th><th>Bal. acc</th><th>Macro F1</th><th>95% CI</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Stage 1 · Tumor gate</th><td>92.0%</td><td>89.9%</td><td>89.4–94.3%</td></tr>
+              <tr><th scope="row">Stage 2 · Subtypes (n=450)</th><td>75.6%</td><td>75.4%</td><td>71.7–79.3%</td></tr>
+              <tr><th scope="row">Two-stage (t = 0.50)</th><td><strong>76.0%</strong></td><td>75.6%</td><td>72.6–79.3%</td></tr>
+              <tr><th scope="row">Two-stage (t = 0.550, CV)</th><td>75.3%</td><td>74.9%</td><td>72.0–78.4%</td></tr>
+              <tr><th scope="row">Direct 4-class (SVM)</th><td>75.8%</td><td>75.5%</td><td>72.4–78.9%</td></tr>
+              <tr><th scope="row">Size + brightness baseline</th><td>75.3%</td><td>74.4%</td><td>diagnostic</td></tr>
+            </tbody>
+          </table>
+          <p><strong>Position &amp; pituitary (CV):</strong> Adding position features raised pituitary recall from <strong>70.0% → 75.2%</strong> and F1 from <strong>70.4% → 75.8%</strong> (overall 76.6% → 79.3%). The direct vs. two-stage gap falls inside the 95% confidence intervals.</p>
         </div>
-        <figure class="matrix"><div class="matrix-frame"><img src="assets/confusion-matrices.png" alt="Confusion matrices for the SVM binary gate, subtype classifier, and end-to-end predictions" loading="lazy"></div><figcaption>From left to right: binary gate, subtype classification, and two-stage classification.</figcaption></figure>
+        <figure class="matrix"><div class="matrix-frame"><img src="assets/confusion-matrices.png" alt="Confusion matrices for the tuned SVM binary gate, subtype classifier, and two-stage end-to-end predictions on features_v2.csv" loading="lazy"></div><figcaption>Section 7.2 (<code>features_v2.csv</code>): binary gate, true-tumor subtypes, and end-to-end two-stage predictions.</figcaption></figure>
       </div>
       <div class="project-links"><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/methodology.md">Code walkthrough ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/brain_tumor_template.ipynb">Colab notebook ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/report.pdf">Course report ↗</a></div>
     </section>

@@ -51,6 +51,7 @@ const el = {
   upload: document.getElementById("upload"),
   random: document.getElementById("random"),
   classPills: document.getElementById("class-pills"),
+  failurePreset: document.getElementById("failure-preset"),
   source: document.getElementById("source"),
   normalization: document.getElementById("normalization"),
   perturbation: document.getElementById("perturbation"),
@@ -65,6 +66,7 @@ const el = {
   workspace: document.getElementById("workspace"),
   progressTrack: document.getElementById("progress-track"),
   progressFill: document.getElementById("progress-fill"),
+  pixelProbe: document.getElementById("pixel-probe"),
   dimensions: document.getElementById("dimensions"),
   stageTabs: document.getElementById("stage-tabs"),
   frame: document.getElementById("frame"),
@@ -75,6 +77,7 @@ const el = {
   histogramPanel: document.getElementById("histogram-panel"),
   stageTitle: document.getElementById("stage-title"),
   stageDesc: document.getElementById("stage-description"),
+  zoomToggle: document.getElementById("zoom-toggle"),
   downloadOverlay: document.getElementById("download-overlay"),
   prev: document.getElementById("prev"),
   next: document.getElementById("next"),
@@ -90,9 +93,18 @@ const worker = new Worker("worker.js");
 const pending = new Map();
 const cache = new Map();
 const classCursor = { glioma: 0, meningioma: 0, pituitary: 0, notumor: 0 };
+const TRICKY_CASES = [
+  { url: "assets/slices/glioma-2.jpg", pert: "none", note: "Tricky case 1/3 (Glioma): test whether the 95th-percentile candidate locks onto tumor or normal bright tissue." },
+  { url: "assets/slices/meningioma-2.jpg", pert: "rot_p10", note: "Tricky case 2/3 (Meningioma + 10° rotation): demonstrates sensitivity to head rotation from Section 6." },
+  { url: "assets/slices/pituitary-2.jpg", pert: "dim", note: "Tricky case 3/3 (Pituitary, 30% dimmer): inspect how brightness shifts affect the gate probability and outline." },
+];
+const probeCanvas = document.createElement("canvas");
+const probeCtx = probeCanvas.getContext("2d", { willReadFrequently: true });
 
 let reqCounter = 0;
 let samples = [];
+let trickyCursor = 0;
+let isZoomed = false;
 let currentSlice = null;
 let currentSettings = null;
 let currentResult = null;
@@ -292,6 +304,21 @@ function renderOutput(res) {
   });
 }
 
+function setZoom(on) {
+  isZoomed = Boolean(on);
+  el.frame.classList.toggle("zoomed", isZoomed);
+  el.zoomToggle.setAttribute("aria-pressed", String(isZoomed));
+  el.zoomToggle.textContent = isZoomed ? "Zoom 1×" : "Zoom 2×";
+}
+
+function syncProbeCanvas() {
+  const img = el.stageImage;
+  if (!img.naturalWidth || !img.naturalHeight) return;
+  probeCanvas.width = img.naturalWidth;
+  probeCanvas.height = img.naturalHeight;
+  probeCtx.drawImage(img, 0, 0);
+}
+
 function renderStage() {
   const st = STAGES[stageIndex];
   el.stageTitle.textContent = st.title;
@@ -303,13 +330,16 @@ function renderStage() {
   });
 
   if (!currentResult) {
+    setZoom(false);
     el.frame.hidden = false;
     el.output.hidden = true;
     el.beforeImage.hidden = true;
     el.divider.hidden = true;
     el.revealControl.hidden = true;
     el.histogramPanel.hidden = true;
+    el.zoomToggle.hidden = true;
     el.downloadOverlay.hidden = true;
+    el.pixelProbe.hidden = true;
     el.prev.disabled = true;
     el.next.disabled = true;
     return;
@@ -317,13 +347,16 @@ function renderStage() {
 
   el.prev.disabled = stageIndex === 0;
   el.next.disabled = stageIndex === STAGES.length - 1;
+  el.zoomToggle.hidden = st.key === "output";
   el.downloadOverlay.hidden = st.key !== "overlay";
 
   if (st.key === "output") {
+    setZoom(false);
     el.frame.hidden = true;
     el.output.hidden = false;
     el.revealControl.hidden = true;
     el.histogramPanel.hidden = true;
+    el.pixelProbe.hidden = true;
     renderOutput(currentResult);
     return;
   }
@@ -504,6 +537,41 @@ el.classPills.addEventListener("click", (e) => {
   if (!btn) return;
   loadClassSample(btn.dataset.class).catch((err) => { el.status.textContent = err.message; });
 });
+
+el.failurePreset.addEventListener("click", async () => {
+  const preset = TRICKY_CASES[trickyCursor % TRICKY_CASES.length];
+  trickyCursor += 1;
+  const match = samples.find((s) => s.url === preset.url);
+  if (!match) return;
+  el.perturbation.value = preset.pert;
+  try {
+    await loadSample(match);
+    el.source.textContent = preset.note;
+    await runPipeline();
+  } catch (err) {
+    el.status.classList.add("error");
+    el.status.textContent = err.message;
+  }
+});
+
+el.stageImage.addEventListener("load", syncProbeCanvas);
+el.frame.addEventListener("mousemove", (e) => {
+  const rect = el.stageImage.getBoundingClientRect();
+  if (!rect.width || !rect.height || !probeCanvas.width) return;
+  const rx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const ry = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+  el.frame.style.setProperty("--zx", `${(rx * 100).toFixed(1)}%`);
+  el.frame.style.setProperty("--zy", `${(ry * 100).toFixed(1)}%`);
+  const px = Math.min(probeCanvas.width - 1, Math.floor(rx * probeCanvas.width));
+  const py = Math.min(probeCanvas.height - 1, Math.floor(ry * probeCanvas.height));
+  const [r, g, b] = probeCtx.getImageData(px, py, 1, 1).data;
+  const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+  el.pixelProbe.textContent = `(${px}, ${py}) · I=${gray}`;
+  el.pixelProbe.hidden = false;
+});
+el.frame.addEventListener("mouseleave", () => { el.pixelProbe.hidden = true; });
+el.frame.addEventListener("click", () => { if (currentResult && STAGES[stageIndex].key !== "output") setZoom(!isZoomed); });
+el.zoomToggle.addEventListener("click", () => setZoom(!isZoomed));
 
 el.upload.addEventListener("change", (e) => handleFile(e.target.files?.[0]));
 el.drop.addEventListener("dragover", (e) => { e.preventDefault(); el.drop.classList.add("active"); });
