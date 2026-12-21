@@ -1,245 +1,168 @@
 <div align="center">
 
-# 🧠 Brain Tumor Detection & Classification in MRI
+<h1>🧠 Brain Tumor Detection in MRI</h1>
+<p><strong>Classical image processing and two-stage classification of brain MRI slices</strong></p>
+<p>CCS4505 Digital Image Processing · Project 12</p>
 
-**Classical Digital Image Processing & Two-Stage Machine Learning Pipeline (`CCS4505 · Project 12`)**
-
-*Margin-Cropped Aspect-Preserving Preprocessing • Size-Scaled Skull Removal • High-Percentile Candidate Segmentation • 38 Handcrafted Shape, Intensity, Position, GLCM, LBP & Symmetry Features • Two-Stage Cascade (Tumor Gate → Subtype Classifier) • Robustness & Manual-Mask Dice Evaluation*
-
-[![Course](https://img.shields.io/badge/Course-CCS4505%20Digital%20Image%20Processing-1450E8?style=for-the-badge)](Brain%20Tumor%20Detection%20in%20MRI%20—%20Project%20Requirements%20and%20Task%20Division.pdf)
-[![Classical CV](https://img.shields.io/badge/Method-Classical%20CV%20(No%20DL)-2EA44F?style=for-the-badge)](#-hard-rules--constraints)
-[![OpenCV](https://img.shields.io/badge/OpenCV-Image%20Processing-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)](https://opencv.org/)
-[![scikit-image](https://img.shields.io/badge/scikit--image-Regions%20%26%20Texture-E34F26?style=for-the-badge)](https://scikit-image.org/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-RF%20%7C%20SVM%20%7C%20kNN%20%7C%20LR-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Classical CV](https://img.shields.io/badge/Method-Classical%20CV%20(No%20DL)-2EA44F?style=for-the-badge)](#hard-rules-and-limitations)
+[![OpenCV](https://img.shields.io/badge/OpenCV-5.1.0-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)](https://opencv.org/)
+[![scikit-image](https://img.shields.io/badge/scikit--image-0.25.2-E34F26?style=for-the-badge)](https://scikit-image.org/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
 [![Dataset](https://img.shields.io/badge/Kaggle-Brain%20Tumor%20MRI%20(7%2C023)-20BEFF?style=for-the-badge&logo=kaggle&logoColor=white)](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset)
-
-[Overview](#-overview) • [Current Results](#current-notebook) • [Earlier Results](#-earlier-results-summary) • [Repository Files](#-repository-files) • [Pipeline Architecture](#-pipeline-architecture) • [Notebook Deep Dive](#-earlier-notebook-deep-dive-cell-by-cell) • [Feature Dictionary](#-feature-dictionary-38-features) • [ML & Ablation](#-machine-learning--ablation) • [Robustness & Dice](#-robustness-dice--live-demo) • [Generated Outputs](#-generated-outputs-work) • [Running](#-running-the-notebook) • [Hard Rules & Risks](#-hard-rules-limitations--discussion-notes)
 
 </div>
 
----
+[Run in Colab](#run-in-colab) · [How it works](#how-it-works) · [Results](#held-out-results) · [Project files](#project-files) · [Feature dictionary](#feature-dictionary-38-features) · [Code walkthrough](docs/methodology.md) · [Report](docs/report.pdf) · [Discussion](docs/discussion.md)
 
-## 📖 Overview
+![One MRI slice at eight stages, from the original and cropped image to the yellow candidate outline on the original slice](docs/images/mri-pipeline.png)
 
-This project implements an end-to-end **classical image-processing and scikit-learn** pipeline to detect and classify brain tumors from MRI slices across **four classes**: `glioma`, `meningioma`, `pituitary`, and `notumor`.
+*An actual output from the notebook. The yellow outline marks the bright region selected by the image-processing rule.*
 
-Every step is transparent and inspectable:
-- **Zero deep learning** (no CNNs, pretrained backbones, Keras, PyTorch, or TensorFlow).
-- **Every intermediate mask and image** is visualized (`original → cropped → denoised → normalized → head mask → eroded brain mask → bright candidate → original-space outline`).
-- **Every feature is handcrafted** from classical shape, intensity, relative position, GLCM/LBP texture, and bilateral symmetry measurements.
-- **Two-stage classification** first separates `tumor` from `notumor` (**Stage 1 gate**) and then classifies tumor slices into `glioma`, `meningioma`, or `pituitary` (**Stage 2 subtype**), compared directly against a 4-class model and a dataset-cue shortcut baseline.
+## Overview
 
----
+The notebook takes one MRI slice, estimates a brain mask, and measures a bright candidate region. A binary classifier first decides whether to send the slice to a tumor subtype classifier. The four final labels are **glioma**, **meningioma**, **pituitary tumor**, and **no tumor**.
 
-## Current notebook
+The saved experiment uses **2,000 training slices** (`500` per class), **600 held-out slices** (`150` per class), and **38 hand-engineered features**. It compares a two-stage **Random Forest** and **RBF SVM** against direct four-class models, **kNN** / **Logistic Regression** baselines, and a shortcut baseline built from image size, crop, and brightness. Every intermediate image and mask is displayed, and no deep learning is used anywhere in the pipeline.
 
-[Open in Colab](https://colab.research.google.com/github/Mohamxd777/brain-tumor-detection/blob/finished-work/brain_tumor_template.ipynb) and select **Runtime → Run all**.
-The notebook downloads the dataset through KaggleHub and saves the sample lists, feature tables, and metrics in `mri_outputs/`.
+## Run in Colab
 
-The notebook keeps the official `Training` and `Testing` folders separate. It selects 500 training and 150 test slices per class. The visual duplicate check found zero matches between the selected training and test rows and 25 repeated fingerprints within the test sample.
+1. Download [`brain_tumor_template.ipynb`](brain_tumor_template.ipynb) from this branch. On GitHub, open the notebook and use **Download raw file**.
+2. Open [Google Colab](https://colab.research.google.com/), choose **File → Upload notebook**, and select the downloaded file.
+3. Choose a **CPU** runtime and **Runtime → Run all**. The first run needs internet access for the Kaggle images and the published reference masks.
+4. Open `/content/mri_outputs/` in the Files panel for the generated CSVs, figures, and cached arrays. Download any files you want to keep before closing the runtime.
 
-| Evaluation | Accuracy | Balanced accuracy |
-| --- | ---: | ---: |
-| Tumor gate | 89.2% | 87.9% |
-| Subtype on true tumor slices | 68.9% | 68.9% |
-| Two-stage four-class | 68.8% | 68.8% |
-| Direct four-class (random forest) | 72.2% | 72.2% |
+The saved run used Python 3.13.18, OpenCV 5.1.0, scikit-learn 1.6.1, and scikit-image 0.25.2. The dataset and output paths can be set with `MRI_DATA_DIR` and `MRI_WORK_DIR`. [Runtime paths and generated files](docs/methodology.md#runtime-files)
 
-The notebook also includes the saved plots, failure gallery, and demo. The earlier results and deep dive below describe the previous 38-feature experiment in the [course report](docs/report.pdf).
+### Run locally
 
-## 📊 Earlier Results Summary
+```bash
+pip install numpy pandas matplotlib scipy scikit-image scikit-learn opencv-python kagglehub
+```
 
-Observed metrics from the earlier experiment documented in the course report (`SEED = 42`, `500/class` train, `150/class` test):
+Optionally point to a local dataset directory and output folder before running [`brain_tumor_template.ipynb`](brain_tumor_template.ipynb):
 
-| Evaluation | Model / Scope | Key Finding |
-| --- | --- | --- |
-| **Stage 1 (Binary)** | Two-stage **SVM** (`tumor` vs `notumor`) | **91.8%** binary accuracy |
-| **End-to-End (4-Class)** | Two-stage **SVM** (`glioma` / `meningioma` / `pituitary` / `notumor`) | **73.8%** four-class accuracy |
-| **Direct 4-Class** | Direct **SVM** | **74.7%** four-class accuracy |
-| **Dataset-Cue Shortcut** | `size, crop and global brightness` (RF 5-fold CV) | **75.3%** (shows merged-dataset resolution/brightness cues carry label signal) |
-| **Position Ablation** | Random Forest 5-fold CV (`all except position` → `full`) | **75.0% → 77.2%** balanced accuracy |
-| **Base-Region Share** | Candidate `ny >= 0.65` across mixed views | **33.5%** of `pituitary` candidates and **52.0%** of `glioma` candidates |
+```powershell
+$env:MRI_DATA_DIR = "E:\data\brain-tumor-mri-dataset"
+$env:MRI_WORK_DIR = "mri_outputs"
+```
 
-> [!NOTE]
-> The Kaggle dataset merges three sources (`figshare`, `SARTAJ`, `Br35H`) with mixed axial, coronal, and sagittal views. Because bright normal structures can outshine a tumor on a slice, the notebook explicitly audits shortcut cues, localization misses on manual masks (e.g., glioma ID `1841` and meningioma ID `287`), and classification failures.
+### Try one slice
 
----
+After the models have fitted, upload a grayscale or color image in Colab's Files panel and run this in a new cell. Use the path shown next to your uploaded file.
 
-## 📁 Repository Files
+```python
+label, score, steps = predict("/content/example.jpg")
+print(f"{label} (model score {score:.1%})")
+show_steps(steps)
+```
 
-| File | Purpose & Contents |
-| --- | --- |
-| [brain_tumor_template.ipynb](brain_tumor_template.ipynb) | Current Colab notebook with direct KaggleHub download, official-folder sampling, image processing, model comparison, and saved test and demo outputs. |
-| [Brain Tumor Detection in MRI — Project Requirements and Task Division.pdf](Brain%20Tumor%20Detection%20in%20MRI%20—%20Project%20Requirements%20and%20Task%20Division.pdf) | **11-page project specification** for CCS4505 Project 12 (difficulty 3): hard rules, required deliverables (`.ipynb`, PDF report, `features.csv`, live demo), shared code interface, 5-member task division, 4-week gates, discussion question bank, and risk/mitigation matrix. |
-| [README.md](README.md) | This documentation file. |
+`label` is the predicted class. `score` comes from the fitted models' chosen route (`1 - tumor_prob` for `notumor`, or `tumor_prob * subtype_prob` for tumor subtypes). `steps` contains the images, masks, and geometry used to draw the panels above. [Demo input, output, and score calculation](docs/methodology.md#cell-18--single-image-demo)
 
----
-
-## 🏗️ Pipeline Architecture
+## How it works
 
 ```mermaid
 flowchart LR
-    A["Raw MRI Slice<br/>(any size / view)"] --> B["1. Preprocess<br/>crop_margins → resize_pad (256×256)<br/>median 3×3 → normalize ('stretch')"]
-    B --> C["2. Brain Mask<br/>brain_mask(): Otsu / fallback<br/>fill holes → size-scaled erosion"]
-    C --> D["3. Tumor Candidate<br/>segment_tumor(): ≥95th pct in brain<br/>5×5 opening → largest component"]
-    D --> E["4. Features (38)<br/>extract_features(): shape, intensity,<br/>position, GLCM, LBP, symmetry"]
-    E --> F{"5a. Stage 1 Gate<br/>(SVM / RF)<br/>tumor_prob ≥ 0.5?"}
-    F -- "No" --> G["notumor<br/>(1 − tumor_prob)"]
-    F -- "Yes" --> H["5b. Stage 2 Subtype<br/>(SVM / RF)<br/>glioma / meningioma / pituitary"]
-    H --> I["6. Decision + Outline<br/>predict(path) & show_steps()"]
-    G --> I
+    A["MRI slice"] --> B["Crop, resize, denoise, normalize"]
+    B --> C["Brain mask and bright candidate"]
+    C --> D["38 measured features"]
+    D --> E{"Tumor probability ≥ 0.50?"}
+    E -->|Yes| F["Subtype model"]
+    E -->|No| G["No tumor"]
+    F --> H["Glioma · Meningioma · Pituitary"]
+    C --> I["Candidate outline on the original slice"]
 ```
 
----
-
-## 🔍 Earlier Notebook Deep Dive (Cell by Cell)
-
-### 0. Global Constants & Environment (Cell 2)
-
-| Constant | Value | Meaning |
-| --- | --- | --- |
-| `SEED` | `42` | Reproducibility seed across splits, CV, RF/SVM, and perturbations |
-| `CLASSES` | `["glioma", "meningioma", "pituitary", "notumor"]` | Target classes (`TUMOR_CLASSES = CLASSES[:3]`) |
-| `N_TRAIN`, `N_TEST` | `500`, `150` | Seeded images sampled per class (`2,000` train / `600` test) |
-| `IMG_SIZE` | `256` | Square padded resolution (`256 × 256`) |
-| `CROP_THRESH` | `5` | Binary threshold just above 0 for head margin cropping |
-| `NORM_METHOD` | `"stretch"` | Default intensity normalization (`NORM_PERCENTILES = (1, 99)`) |
-| `CLAHE_CLIP`, `CLAHE_TILES` | `2.0`, `(8, 8)` | CLAHE parameters tested in the normalization comparison |
-| `TUMOR_PERCENTILE` | `95` | Percentile cutoff inside `brain` for candidate segmentation |
-| `EROSION_FRAC` | `0.08` | Erosion radius as fraction of $\sqrt{\text{head area}}$ |
-| `BRAIN_RATIO_RANGE` | `(0.3, 0.9)` | Acceptable `brain / head` area ratio during skull removal |
-| `WORK` | `mri_outputs/` | Output directory for `.npz` caches, `.csv` tables, and `.png` figures |
-
----
-
-### 1. Data Loading, Perceptual Deduplication & Caching (Cells 1–4)
-
-- **Download:** Uses `kagglehub.dataset_download("masoudnickparvar/brain-tumor-mri-dataset")`. Scans all **7,200** readable images across `Training` and `Testing`.
-- **Deduplication (`fingerprint(gray)`):** Computes a compact perceptual pixel-comparison hash. Before sampling:
-  - Removes **3** fingerprints that appear under conflicting class labels.
-  - Keeps one copy per fingerprint within each folder.
-  - Excludes **284** training fingerprints that also appear in the official `Testing` folder to prevent train/test leakage.
-- **Caching (`get_cache(df, name)`):** Preprocesses each split once and stores `denoised`, `normalized`, and metadata as compressed `.npz` archives in `WORK` (versioned by a cache-version integer so algorithm edits automatically invalidate old caches).
-
----
-
-### 2. Preprocessing & Normalization Comparison (Cells 5–11)
-
-- **`crop_margins(gray)`:** Applies `3×3` Gaussian blur, thresholds at `CROP_THRESH = 5`, runs `3×3` morphological opening (`iterations=2`) to drop background specks, and crops to the bounding box of the largest external contour (`RETR_EXTERNAL`).
-- **`resize_pad(img, size=256)`:** Scales the longest side to `256` and zero-pads symmetrically to `256×256` while recording `(scale, x0, y0)` for inverse mapping back to original coordinates.
-- **`normalize(img, method="stretch")`:** Supports:
-  - `"stretch"`: linear 1–99% percentile stretch on nonzero pixels (`vals = img[img > 0]`) — **selected as default** because a monotonic slice-wide mapping preserves the relative intensity ordering needed by the 95th-percentile tumor threshold.
-  - `"hist_eq"`: global histogram equalization (`cv2.equalizeHist`).
-  - `"clahe"`: contrast-limited adaptive histogram equalization (`clipLimit=2.0`, `tileGridSize=(8, 8)`).
-- **`preprocess(gray)`:** Runs `crop_margins` → `resize_pad` → `3×3` `medianBlur` (`denoised`) → `normalize(..., NORM_METHOD)`.
-- **Comparison Grid:** Plots 8 sample slices (2 per class) before/after preprocessing alongside `"stretch"`, `"hist_eq"`, and `"clahe"` distributions.
-
----
-
-### 3. Brain Mask & Candidate Segmentation (Cells 12–14)
-
-- **`brain_mask(denoised)`:**
-  - Evaluates Otsu's threshold first, then fallback thresholds `(12, 30, 50, 70)`.
-  - Fills interior holes (`ndi.binary_fill_holes`), keeps the largest connected component (`head`), and erodes with an elliptical kernel of radius $\max(1, \lfloor 0.08 \sqrt{\text{head area}} \rfloor)$.
-  - Returns the first `(head, brain, ratio)` where `ratio` lies in `[0.3, 0.9]`, or falls back to the threshold whose ratio is closest to `0.6`.
-- **`segment_tumor(normalized, brain)`:**
-  - Computes the `95th` percentile of `normalized[brain]`, thresholds `normalized >= threshold` inside `brain`, applies a `5×5` elliptical morphological opening (`cv2.MORPH_OPEN`), keeps the largest connected component, and fills interior holes.
-- **`candidate_position(brain, candidate)`:**
-  - Computes normalized centroid `(nx, ny)` in `[0, 1]` relative to the brain bounding box, plus mean Euclidean distance to the brain boundary (`cv2.distanceTransform`, normalized by $\max(\text{height}, \text{width})$).
-  - Assigns `"base"` if `ny >= 0.65`, `"edge"` if `border < 0.09`, `"center"` otherwise, or `"no candidate"` if empty.
-- **`to_original(mask, steps)` & `show_steps(steps)`:**
-  - Maps the `256×256` candidate mask back through padding and crop offsets to the original image grid, draws the yellow contour (`draw_outline`), and renders the 8-panel pipeline figure (`pipeline.png`).
-
----
-
-## 📐 Feature Dictionary (38 Features)
-
-`extract_features(steps)` produces **38** numeric features per slice (`features.csv`, with `split` ∈ `{"train", "test"}`). If `candidate` is empty, `has_cand = 0` and all 32 candidate-dependent features are set to `0.0`:
-
-| Group | Count | Feature Names | Definition & Purpose |
-| --- | :---: | --- | --- |
-| **Whole-Brain** | 4 | `brain_mean`, `brain_std`, `brain_skew`, `brain_entropy` | Intensity mean, std, skewness, and Shannon entropy (bits) over `brain` pixels; helps separate `notumor` slices whose brightest region is normal tissue. |
-| **Symmetry** | 2 | `sym_diff`, `sym_cand` | Mean absolute intensity difference between the brain box and its horizontal mirror (`sym_diff` over valid mirrored brain pixels; `sym_cand` over the candidate). |
-| **Presence & Shape** | 10 | `has_cand`, `area`, `area_rel`, `perimeter`, `solidity`, `eccentricity`, `extent`, `circularity`, `major_axis`, `minor_axis` | Binary candidate flag (`has_cand`), absolute/relative area, perimeter, convexity (`solidity`), elongation (`eccentricity`, `major_axis`, `minor_axis`), bounding-box `extent`, and $4\pi A / P^2$ `circularity`. |
-| **Intensity & Contrast** | 4 | `mean_int`, `max_int`, `std_int`, `ring_contrast` | Candidate intensity statistics plus `mean_int` minus the mean intensity of a 4-iteration dilated surrounding brain ring (`ring_contrast`). |
-| **Position** | 4 | `cx`, `cy`, `center_distance`, `border_distance` | Normalized centroid `(cx, cy)` in brain box, Euclidean distance to `(0.5, 0.5)`, and normalized distance to brain border. |
-| **GLCM Texture** | 4 | `glcm_contrast`, `glcm_homog`, `glcm_energy`, `glcm_corr` | Gray-level co-occurrence matrix (`GLCM_LEVELS = 16`, distance `1`, averaged over `[0, π/4, π/2, 3π/4]`) on the candidate bounding box. |
-| **LBP Texture** | 10 | `lbp_0` … `lbp_9` | Normalized 10-bin uniform Local Binary Pattern histogram (`LBP_P = 8`, `LBP_R = 1`, `method="uniform"`) over candidate pixels. |
-
----
-
-## 🤖 Machine Learning & Ablation
-
-All models run inside `Pipeline([("scale", StandardScaler()), ("model", ...)])` and are tuned on **training data only** using `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` optimizing `balanced_accuracy`:
-
-- **Tuned Models (`tune_model()`):**
-  - **Random Forest:** tuned over `max_depth` (`12`, `None`) and `min_samples_leaf` (`1`, `3`).
-  - **SVM (RBF):** tuned over `C` (`2`, `8`) and `gamma` (`"scale"`).
-- **Extra Baselines:** `KNeighborsClassifier` and `LogisticRegression` for direct 4-class comparison.
-- **Two-Stage Routing (`cascade_predict(gate, subtype, X)`):**
-  - Stage 1 outputs `tumor_probability`; slices with `tumor_probability >= 0.5` are routed to Stage 2 (`most_likely_subtype`) with combined score `tumor_probability * subtype_probability`.
-  - **SVM** is selected for the final demo (`Two-stage family selected for the demo: SVM`).
-- **Ablation & Shortcut Audit (Cell 27):**
-  - Cumulative feature-group ablation: `shape` → `+intensity` → `+position` → `+texture` → `+symmetry`, plus `all except position` (measuring position's impact: `75.0% → 77.2%`).
-  - `shortcut_features(frame)`: evaluates `width`, `height`, `crop_fraction`, foreground `mean`, `std`, and `fill` (achieving **75.3%** CV balanced accuracy, documenting dataset-source bias).
-  - Permutation importance plot (`importance.png`) on validation fold.
-
----
-
-## 🧪 Robustness, Dice & Live Demo
-
-1. **Perturbation Robustness (Cell 34):**
-   - Samples **50** held-out test slices and evaluates the final two-stage SVM across **7** conditions: `original`, `Gaussian noise` ($\sigma = 12$), `30% dimmer`, `30% brighter`, `Gaussian blur` (`5×5`), `rotate -10°`, and `rotate +10°`. Saves `robustness.csv`.
-2. **Manual-Mask Dice Evaluation (Cells 36–38):**
-   - Evaluates `dice_score(candidate, reference)` in **original slice coordinates** (via `to_original()`) against **30 published manual reference masks** (10 per tumor class: `glioma`, `meningioma`, `pituitary`). Saves `dice_cases.csv`, `dice_summary.csv`, and `dice_examples.png`.
-3. **Failure Gallery & Live Demo (`predict(path)`, Cells 31–32):**
-   - `read_demo_slice(path)` safely loads 8-bit/16-bit grayscale or color images and rejects blank/degenerate inputs.
-   - `predict(path)` returns `(label, score, steps)` and `show_steps(steps)` plots all 8 stages with the tumor outline mapped back to the original slice.
-   - Failure gallery displays misclassified test slices with true vs. predicted labels and confidence scores.
-
----
-
-## 💾 Generated Outputs (`WORK`)
-
-Running [brain_tumor_template.ipynb](brain_tumor_template.ipynb) writes the following artifacts into `WORK` (`mri_outputs/`):
-
-| Artifact | Description |
+| Step | What the notebook does |
 | --- | --- |
-| `features.csv` | Combined train + test feature table (38 features + `image`, `label`, `split`). |
-| `ablation.csv` | Cumulative feature-group ablation and shortcut baseline balanced accuracies. |
-| `robustness.csv` | 50-slice accuracy & balanced accuracy across 7 image perturbations. |
-| `dice_cases.csv`, `dice_summary.csv` | Per-image and per-class Dice scores on the 30 manual reference masks. |
-| `pipeline.png` | 8-panel step-by-step visualization from `show_steps()`. |
-| `importance.png` | Top 10 permutation-importance features bar chart. |
-| `dice_examples.png` | Manual reference (green) vs. generated candidate (yellow) contour overlays. |
-| `*.npz` | Cached preprocessed train/test arrays (`get_cache()`). |
+| Dataset & deduplication | Screens all 7,200 readable images with `fingerprint(gray)` (excluding 3 conflicting-label hashes and 284 train/test overlaps), preserves the original Kaggle `Training`/`Testing` folders, and samples 500 training and 150 test slices per class (`SEED = 42`). |
+| Preprocessing | `crop_margins()` strips black margins via `3×3` blur, `CROP_THRESH = 5`, and `3×3` opening; `resize_pad()` keeps aspect ratio in `256×256`; applies `3×3` median filtering; `normalize()` defaults to `"stretch"` (`1–99%` nonzero percentiles) over `"hist_eq"` and `"clahe"`. |
+| Candidate selection | `brain_mask()` tries Otsu and fallback thresholds `(12, 30, 50, 70)`, fills holes, and erodes with radius `0.08 * sqrt(head_area)` targeting `brain/head` in `[0.3, 0.9]`. `segment_tumor()` thresholds at `TUMOR_PERCENTILE = 95` inside `brain`, applies `5×5` elliptical opening, keeps the largest component, and labels `center` / `edge` / `base` (`ny >= 0.65`). |
+| Features | `extract_features()` measures 38 whole-brain, symmetry, shape, intensity/contrast, position, GLCM (`16` levels, 4 angles), and 10-bin uniform LBP features. |
+| Models | `tune_model()` fits `StandardScaler` + 5-fold `StratifiedKFold` `GridSearchCV` (`balanced_accuracy`) on training data only for a binary gate, a tumor-only subtype model, and a direct four-class model (RF & SVM, plus kNN & LR baselines). |
+| Evaluation | Evaluates held-out confusion matrices, a shortcut baseline (`size, crop and global brightness`), cumulative feature-group ablation, 50-slice synthetic perturbations, and 30-mask Dice overlap. |
 
----
+[Read the methodology, code snippets, formulas, and feature dictionary](docs/methodology.md)
 
-## 🚀 Running the Notebook
+### Key constants (`brain_tumor_template.ipynb`)
 
-### Option A: Google Colab
-1. Open [brain_tumor_template.ipynb](brain_tumor_template.ipynb) in Google Colab.
-2. Run **Runtime → Run all** (downloads the Kaggle dataset via `kagglehub` automatically).
+| Constant | Value | Purpose |
+| --- | --- | --- |
+| `SEED` | `42` | Reproducibility seed across splits, 5-fold CV, models, and perturbations |
+| `CLASSES` | `["glioma", "meningioma", "pituitary", "notumor"]` | Four output classes (`TUMOR_CLASSES = CLASSES[:3]`) |
+| `N_TRAIN`, `N_TEST` | `500`, `150` | Seeded slices per class (`2,000` train / `600` test) |
+| `IMG_SIZE` | `256` | Aspect-preserving padded canvas size (`256 × 256`) |
+| `CROP_THRESH` | `5` | Binary threshold for black-margin cropping |
+| `NORM_METHOD`, `NORM_PERCENTILES` | `"stretch"`, `(1, 99)` | Nonzero intensity percentile stretch (`CLAHE_CLIP = 2.0`, `CLAHE_TILES = (8, 8)`) |
+| `EROSION_FRAC`, `BRAIN_RATIO_RANGE` | `0.08`, `(0.3, 0.9)` | Size-scaled skull erosion and `brain / head` sanity range |
+| `TUMOR_PERCENTILE` | `95` | High-percentile cutoff inside `brain` for candidate segmentation |
+| `LBP_P`, `LBP_R`, `GLCM_LEVELS` | `8`, `1`, `16` | Uniform LBP and GLCM quantization parameters |
 
-### Option B: Local Jupyter / Python
-1. Install dependencies:
-   ```bash
-   pip install numpy pandas matplotlib scipy scikit-image scikit-learn opencv-python kagglehub
-   ```
-2. Execute [brain_tumor_template.ipynb](brain_tumor_template.ipynb) top-to-bottom. KaggleHub manages the dataset download.
+## Held-out results
 
----
+| Model | Tumor detection, 600 slices | Subtype only, 450 tumor slices | Two-stage, 4 classes | Direct, 4 classes |
+| --- | ---: | ---: | ---: | ---: |
+| Random Forest | 90.0% | 71.8% | 71.3% | 72.5% |
+| RBF SVM | 91.8% | 72.9% | 73.8% | 74.7% |
+| Size, crop, and brightness baseline | — | — | — | 75.3% |
 
-## ⚠️ Hard Rules, Limitations & Discussion Notes
+Cells show accuracy. The subtype-only test gives that model all 450 true tumor slices. The two-stage result includes errors from the binary gate on all 600 slices. On 5-fold training cross-validation, **SVM** was selected for the demo (`78.1%` two-stage dev balanced accuracy vs. `76.4%` for Random Forest, and `78.4%` direct vs. `67.0%` for kNN and `69.5%` for Logistic Regression). The shortcut baseline scored `87.9%` on training CV and `75.3%` on held-out test, showing that image size, crop, and global brightness carry substantial class information.
 
-- **Hard Rules (CCS4505 Project 12):**
-  - No deep learning (no CNNs, pretrained weights, Keras, PyTorch, or TensorFlow).
-  - Classifiers from `scikit-learn` only (`RandomForestClassifier`, `SVC`, plus `KNeighborsClassifier` and `LogisticRegression` baselines), trained strictly on handcrafted features.
-  - Held-out test set untouched during `GridSearchCV` tuning and model selection.
-- **Known Limitations (documented in the notebook & PDF):**
-  - **Shortcut cues:** Merged Kaggle sub-datasets differ in image dimensions and brightness (`size, crop and global brightness` alone reaches `75.3%`).
-  - **Mixed views & bright normal tissue:** Axial, coronal, and sagittal slices are mixed; high-percentile thresholding can lock onto bright non-tumor structures (e.g., `0.0` Dice on glioma `1841` and meningioma `287` in the Dice examples).
-  - **No patient IDs:** Folder labels lack patient identifiers, so perceptual fingerprinting prevents exact/near-duplicate image leakage across splits rather than guaranteeing patient-level separation.
+Candidate localization was weak on the 30 published reference masks, with mean Dice of **0.000** (max `0.005`) for glioma, **0.334** for meningioma, and **0.135** for pituitary (in the Dice examples, glioma ID 1841 and meningioma ID 287 miss the manual contour to the left and right, respectively). In the Random Forest 5-fold ablation on training data, adding **position** features raised balanced accuracy from **75.0%** to **77.2%**; across mixed views, `ny >= 0.65` contained **33.5%** of `pituitary` candidates and **52.0%** of `glioma` candidates.
 
-*Educational image-processing and classical ML project — not a clinical diagnostic system.*
+On the 50-slice robustness check, two-stage SVM accuracy dropped from **78.0%** (original) to **72.0%** (`5×5` blur), **66.0%** (Gaussian noise or `-10°` rotation), **64.0%** (`+30%` brighter), **62.0%** (`-30%` dimmer), and **56.0%** (`+10°` rotation). In the top-10 highest-score failure gallery, **9 of 10** errors are gate false negatives (tumor slices rejected as `notumor`) and **1** is a subtype confusion (`meningioma` predicted as `pituitary`, model score `99.6%`).
+
+[Read the five-page report](docs/report.pdf) · [See the confusion matrices](docs/images/confusion-matrices.png) · [How to interpret the results](docs/methodology.md#cell-17--held-out-results)
+
+## Project files
+
+| File | What to use it for |
+| --- | --- |
+| [`brain_tumor_template.ipynb`](brain_tumor_template.ipynb) | Run the full pipeline, inspect saved figures, or classify one uploaded slice. |
+| [`features.csv`](features.csv) | Inspect the 2,600 labeled feature rows (38 features + `image`, `label`, `split`). |
+| [`docs/methodology.md`](docs/methodology.md) | Follow all 22 code cells and see where every feature and metric comes from. |
+| [`docs/report.pdf`](docs/report.pdf) | Read the five-page submission report with experiment design, results, limitations, and error examples. |
+| [`docs/report_sections_A4.md`](docs/report_sections_A4.md) | Updated Dataset & Features report sections (pages 1–2) reflecting `features_v2.csv`, location counts, and v2 ablation. |
+| [`docs/discussion.md`](docs/discussion.md) | Rehearse the demo and review 40 oral-discussion questions. |
+| [`docs/images/mri-pipeline.png`](docs/images/mri-pipeline.png) | Eight-stage visual walkthrough figure from `show_steps()`. |
+| [`docs/images/confusion-matrices.png`](docs/images/confusion-matrices.png) | Held-out test confusion matrices for Stage 1, Stage 2, and End-to-End 4-class evaluation. |
+| [`Brain Tumor Detection in MRI — Project Requirements and Task Division.pdf`](Brain%20Tumor%20Detection%20in%20MRI%20—%20Project%20Requirements%20and%20Task%20Division.pdf) | Course project requirements, hard rules, shared interface, task division, and risk register. |
+
+### Runtime outputs (`WORK`)
+
+Running the notebook also writes intermediate and evaluation files to `WORK` (`mri_outputs/` by default): `features.csv`, `features_v2.csv` (cleaned 31-feature table with `fp` and `location`), `location_table.csv`, `feature_groups_v2.csv`, `ablation.csv`, `robustness.csv` (50 test slices across 7 conditions: original, Gaussian noise, ±30% brightness, `5×5` blur, ±10° rotation), `dice_cases.csv`, `dice_summary.csv`, `pipeline.png`, `importance.png`, `dice_examples.png`, and compressed `.npz` preprocessing caches.
+
+## Feature dictionary (38 features)
+
+When no candidate survives morphological opening, `has_cand = 0` and all 32 candidate-dependent features are `0.0`:
+
+| Group | Count | Features | What they capture |
+| --- | :---: | --- | --- |
+| **Whole-brain** | 4 | `brain_mean`, `brain_std`, `brain_skew`, `brain_entropy` | Intensity distribution over `brain` pixels (helps separate `notumor` slices). |
+| **Symmetry** | 2 | `sym_diff`, `sym_cand` | Left–right mirror intensity difference across the brain box and candidate region. |
+| **Presence & Shape** | 10 | `has_cand`, `area`, `area_rel`, `perimeter`, `solidity`, `eccentricity`, `extent`, `circularity`, `major_axis`, `minor_axis` | Candidate existence, size, boundary complexity, convexity, and elongation. |
+| **Intensity & Contrast** | 4 | `mean_int`, `max_int`, `std_int`, `ring_contrast` | Candidate brightness stats and contrast against a 4-iteration dilated brain ring. |
+| **Position** | 4 | `cx`, `cy`, `center_distance`, `border_distance` | Normalized centroid in the brain box, distance to `(0.5, 0.5)`, and normalized border distance. |
+| **GLCM Texture** | 4 | `glcm_contrast`, `glcm_homog`, `glcm_energy`, `glcm_corr` | 16-level GLCM averaged over 4 angles (`0, π/4, π/2, 3π/4`) on the candidate bounding box. |
+| **LBP Texture** | 10 | `lbp_0` … `lbp_9` | Normalized 10-bin uniform LBP (`P=8, R=1`) histogram over candidate pixels. |
+
+### Cleaned feature table (`features_v2.csv`) & location breakdown
+
+Without re-extracting images, `clean_features()` produces a **31-feature** cleaned table (`1,998` training rows after dropping `2` near-identical `notumor` measurement pairs, `600` test rows, plus `fp` fingerprint and `location`):
+
+- Adds explicit `center` / `base` / `edge` / `none` location labels (and four `location_*` indicators) using the `candidate_position()` cut-offs (`cy >= 0.65` → `base`, `border_distance < 0.09` → `edge`).
+- Clips `circularity` to `1.0` (`39` training rows exceeded `1.0`), replaces `23` no-candidate rows and `15` tiny-candidate (`< 30 px`) GLCM rows with **training-only medians**, and drops saturated `max_int` (`43.3%` at `1.0`) and the `10` LBP bins.
+- On 5-fold training CV (Random Forest), cleaning raised balanced accuracy from **76.9%** (`38` raw features) to **77.7%** (`31` cleaned features). **Whole-brain** statistics carry the most signal (`−6.6` points to **71.2%** when dropped; **69.6%** alone), followed by **position** (`−1.9` points to **75.8%**), while dropping **GLCM** raised CV balanced accuracy to **78.6%**.
+
+| Class (train, n = 1,998) | center | base | edge | none |
+| --- | ---: | ---: | ---: | ---: |
+| glioma | 173 (34.6%) | 260 (52.0%) | 67 (13.4%) | 0 (0.0%) |
+| meningioma | 297 (59.4%) | 131 (26.2%) | 72 (14.4%) | 0 (0.0%) |
+| pituitary | 232 (46.4%) | 166 (33.2%) | 98 (19.6%) | 4 (0.8%) |
+| notumor | 256 (51.4%) | 162 (32.5%) | 61 (12.2%) | 19 (3.8%) |
+
+## Hard rules, data, and limitations
+
+- **Course hard rules:** Classical CV and `scikit-learn` only (no CNNs, pretrained models, Keras, PyTorch, or TensorFlow); classifiers trained only on computed features, never raw pixels; held-out test set untouched during `GridSearchCV`.
+- **Classification dataset:** Masoud Nickparvar's [Brain Tumor MRI Dataset on Kaggle](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) (CC BY 4.0). Folder labels provide slice classes across mixed axial, coronal, and sagittal views. Patient identifiers are absent from the folder labels, so the split is verified at the perceptual fingerprint level rather than by patient ID.
+- **Dice reference masks:** The Dice experiment uses published hand-delineated masks from Jun Cheng's collection ([Figshare dataset](https://doi.org/10.6084/m9.figshare.1512427)) via Srushrey's PNG conversion ([Hugging Face](https://huggingface.co/datasets/Srushrey/Figshare_Brain_Tumor)) on 30 fixed reference IDs (10 per tumor class). The course plan asks for team-drawn masks, so confirm whether these references satisfy that requirement.
+- **Educational scope:** This is a course image-classification experiment, not a clinical diagnostic system.
