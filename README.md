@@ -4,7 +4,7 @@
 <p><strong>Classical image processing and two-stage classification of brain MRI slices</strong></p>
 <p>CCS4505 Digital Image Processing · Project 12</p>
 
-[![Classical CV](https://img.shields.io/badge/Method-Classical%20CV%20(No%20DL)-2EA44F?style=for-the-badge)](#hard-rules-and-limitations)
+[![Classical CV](https://img.shields.io/badge/Method-Classical%20CV%20(No%20DL)-2EA44F?style=for-the-badge)](#hard-rules-data-and-limitations)
 [![OpenCV](https://img.shields.io/badge/OpenCV-5.1.0-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)](https://opencv.org/)
 [![scikit-image](https://img.shields.io/badge/scikit--image-0.25.2-E34F26?style=for-the-badge)](https://scikit-image.org/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
@@ -12,7 +12,7 @@
 
 </div>
 
-[Run in Colab](#run-in-colab) · [How it works](#how-it-works) · [Results](#held-out-results) · [Project files](#project-files) · [Feature dictionary](#feature-dictionary-38-features) · [Code walkthrough](docs/methodology.md) · [Report](docs/report.pdf) · [Discussion](docs/discussion.md)
+[Documentation](#documentation) · [Interactive Web Lab](#interactive-web-lab-mri-slice-lab) · [Run in Colab](#run-in-colab) · [How it works](#how-it-works) · [Results](#held-out-results) · [Feature dictionary](#feature-dictionary-38-features) · [Project files](#project-files)
 
 ![One MRI slice at eight stages, from the original and cropped image to the yellow candidate outline on the original slice](docs/images/mri-pipeline.png)
 
@@ -23,6 +23,38 @@
 The notebook takes one MRI slice, estimates a brain mask, and measures a bright candidate region. A binary classifier first decides whether to send the slice to a tumor subtype classifier. The four final labels are **glioma**, **meningioma**, **pituitary tumor**, and **no tumor**.
 
 The original experiment uses **2,000 training slices** (`500` per class), **600 held-out slices** (`150` per class), and **38 hand-engineered features**. It compares a two-stage **Random Forest** and **RBF SVM** against direct four-class models, **kNN** / **Logistic Regression** baselines, and a shortcut baseline built from image size, crop, and brightness. Every intermediate image and mask is displayed, and no deep learning is used anywhere in the pipeline. The [final Section 7.2 evaluation](#held-out-results) separately uses **1,998 training slices and 31 cleaned predictors**.
+
+## Documentation
+
+All project documentation lives under [`docs/`](docs/) and is organized by audience and purpose:
+
+| Document | Audience / Purpose | Key Contents |
+| --- | --- | --- |
+| [**11-Page Submission Report**](docs/report.pdf) | **Examiners & grading** | Shared image-processing & feature methods (pp. 1–2), final Section 7.2 classification results & confusion matrices (p. 3), Dice overlap & 50-slice robustness (p. 4), 10-slice failure gallery (p. 5), live demo & limitations (p. 6), and plain-language technical guide with worked examples & code map (pp. 7–11). |
+| [**Evaluation & Technical Guide**](docs/evaluation.md) | **Editable report source (pp. 3–11)** | Full Markdown source for final vs. original results, Dice & perturbation tables, failure analysis, and progressive plain-language guide. Rebuilt into `docs/report.pdf` via [`scripts/build_evaluation_report.py`](scripts/build_evaluation_report.py). |
+| [**Dataset & Features Report Draft**](docs/report_sections_A4.md) | **Report pages 1–2 source** | Cleaned `features_v2.csv` rules, fingerprint deduplication counts, per-class location table (`center` / `base` / `edge` / `none`), and v2 feature-group ablation table. |
+| [**Code & Methodology Walkthrough**](docs/methodology.md) | **Developers & code review** | Step-by-step walkthrough of the notebook's code cells, mathematical formulas, feature definitions, runtime paths, and Section 7.2 evaluation map. |
+| [**Oral Defense & Discussion Prep**](docs/discussion.md) | **Presenters & Q&A prep** | Live demo rehearsal checklist and 40 technical oral-defense questions with concise answers covering preprocessing, segmentation, features, and ML evaluation. |
+| [**Project Requirements & Task Division**](Brain%20Tumor%20Detection%20in%20MRI%20—%20Project%20Requirements%20and%20Task%20Division.pdf) | **Course specification** | Hard rules, shared interface, team task division, extra credit criteria, and risk register. |
+
+### Saved Visual Figures (`docs/images/`)
+
+- [**`mri-pipeline.png`**](docs/images/mri-pipeline.png) — 8-stage slice walkthrough (`Original → Crop → Resize + median → Normalize → Head → Brain → Candidate → Original outline`).
+- [**`confusion-matrices.png`**](docs/images/confusion-matrices.png) — Final Section 7.2 (`features_v2.csv`, `t = 0.550`) confusion matrices for Stage 1 gate, Stage 2 subtypes, and End-to-End 4-class predictions.
+- [**`dice-examples.png`**](docs/images/dice-examples.png) — Published manual contours (green) vs. generated bright candidates (yellow) on glioma, meningioma, and pituitary reference slices.
+- [**`failure-gallery.png`**](docs/images/failure-gallery.png) — Top-10 highest-score classification errors with error stage and slice measurements.
+
+## Interactive Web Lab (MRI Slice Lab)
+
+[`site/`](site/) is a client-side interactive web application powered by **Pyodide 0.28.2** (OpenCV, scikit-image, pandas, and scikit-learn running directly in the browser via a Web Worker—uploaded images never leave your device). It deploys automatically to **GitHub Pages** on pushes to `website` via [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml).
+
+- **Capabilities:** 4-class held-out sample picker + local JPEG/PNG/WebP upload, interactive hero wipe slider, 9-stage viewer (`←`/`→` keyboard navigation), Stage 4 live before/after intensity histogram, Stage 8 original ↔ outline slider + **Zoom 2×** + live `(x, y, I)` pixel probe + PNG download, Stage 9 **2×2 model comparison matrix** (RBF SVM & Random Forest × Two-stage & Direct) + collapsible 38-feature JSON inspector, side-by-side normalization comparison (`stretch` / `hist_eq` / `clahe`), live robustness perturbations, interactive DIP threshold sliders (`TUMOR_PERCENTILE`, `EROSION_FRAC`), and 3 curated tricky-case Q&A presets.
+- **Preview locally:**
+  ```powershell
+  python -m http.server 8765 --bind 127.0.0.1 --directory site
+  ```
+  Then open `http://127.0.0.1:8765/`.
+- **Rebuild website assets:** [`scripts/build_website_assets.py`](scripts/build_website_assets.py) exports the notebook pipeline into `site/image_pipeline.py`, copies held-out samples, and fits `site/assets/models.joblib` (requires `scikit-learn 1.7.0` to match Pyodide).
 
 ## Run in Colab
 
@@ -146,7 +178,13 @@ Candidate localization was weak on the 30 published reference masks, with mean D
 | [`docs/report_sections_A4.md`](docs/report_sections_A4.md) | Updated Dataset & Features report sections (pages 1–2) reflecting `features_v2.csv`, location counts, and v2 ablation. |
 | [`docs/discussion.md`](docs/discussion.md) | Rehearse the demo and review 40 oral-discussion questions. |
 | [`docs/images/mri-pipeline.png`](docs/images/mri-pipeline.png) | Eight-stage visual walkthrough figure from `show_steps()`. |
-| [`docs/images/confusion-matrices.png`](docs/images/confusion-matrices.png) | Held-out test confusion matrices for Stage 1, Stage 2, and End-to-End 4-class evaluation. |
+| [`docs/images/confusion-matrices.png`](docs/images/confusion-matrices.png) | Final Section 7.2 held-out confusion matrices for Stage 1, Stage 2, and End-to-End 4-class evaluation. |
+| [`docs/images/dice-examples.png`](docs/images/dice-examples.png) | Manual reference contours (green) vs. generated candidate outlines (yellow) for Dice localization analysis. |
+| [`docs/images/failure-gallery.png`](docs/images/failure-gallery.png) | Top-10 highest-score classification errors from the held-out test split. |
+| [`scripts/build_evaluation_report.py`](scripts/build_evaluation_report.py) | Rebuilds `docs/report.pdf` from `docs/evaluation.md` and saved report figures. |
+| [`scripts/build_website_assets.py`](scripts/build_website_assets.py) | Exports `site/image_pipeline.py`, sample slices, hero frames, and `site/assets/models.joblib` from the notebook. |
+| [`site/`](site/) | Interactive browser-based **MRI Slice Lab** (`index.html`, `styles.css`, `app.js`, `worker.js`, `browser_runtime.py`, `image_pipeline.py`, `assets/`). |
+| [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) | GitHub Actions workflow that deploys `site/` to GitHub Pages on pushes to `website`. |
 | [`Brain Tumor Detection in MRI — Project Requirements and Task Division.pdf`](Brain%20Tumor%20Detection%20in%20MRI%20—%20Project%20Requirements%20and%20Task%20Division.pdf) | Course project requirements, hard rules, shared interface, task division, and risk register. |
 
 ### Runtime outputs (`WORK`)
