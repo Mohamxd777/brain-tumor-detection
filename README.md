@@ -99,17 +99,29 @@ flowchart LR
 
 ## Held-out results
 
-| Model | Tumor detection, 600 slices | Subtype only, 450 tumor slices | Two-stage, 4 classes | Direct, 4 classes |
+### Final results on cleaned features (`features_v2.csv`, Section 7.2)
+
+Evaluated **once** on the 600 held-out test slices after fingerprint-grouped 5-fold CV tuning (`1,998` training rows, `31` cleaned features, tuned RBF SVM selected for all three tasks):
+
+| Evaluation (SVM on `features_v2.csv`) | Slices | Accuracy | Balanced acc | Macro F1 | 95% CI (bal. acc) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Stage 1 · Tumor gate (tumor vs. none) | 600 | 92.0% | 92.0% | 89.9% | 89.4%–94.3% |
+| Stage 2 · Tumor subtypes (true tumors) | 450 | 75.6% | 75.6% | 75.4% | 71.7%–79.3% |
+| Two-stage · 4-class (`t = 0.50` default) | 600 | **76.0%** | **76.0%** | **75.6%** | 72.6%–79.3% |
+| Two-stage · 4-class (`t = 0.550`, chosen on CV) | 600 | 75.3% | 75.3% | 74.9% | 72.0%–78.4% |
+| Direct · 4-class (SVM) | 600 | 75.8% | 75.8% | 75.5% | 72.4%–78.9% |
+| Size, crop, and brightness baseline (diagnostic) | 600 | 75.3% | 75.3% | 74.4% | — |
+
+On fingerprint-grouped 5-fold training CV (`features_v2.csv`, tuned SVM), adding **position** features raised **pituitary recall** from **70.0%** to **75.2%** and **pituitary F1** from **70.4%** to **75.8%** (overall balanced accuracy **76.6% → 79.3%**; position alone **45.4%**). The gap between two-stage and direct 4-class falls inside the 95% confidence intervals, and the diagnostic size/brightness baseline matches the chosen two-stage pipeline (`75.3%`), showing that dataset-level cues carry substantial class information.
+
+### Raw-feature baseline (`features.csv`, Section 6)
+
+| Model (38 raw features) | Tumor detection, 600 slices | Subtype only, 450 tumor slices | Two-stage, 4 classes | Direct, 4 classes |
 | --- | ---: | ---: | ---: | ---: |
 | Random Forest | 90.0% | 71.8% | 71.3% | 72.5% |
 | RBF SVM | 91.8% | 72.9% | 73.8% | 74.7% |
-| Size, crop, and brightness baseline | — | — | — | 75.3% |
 
-Cells show accuracy. The subtype-only test gives that model all 450 true tumor slices. The two-stage result includes errors from the binary gate on all 600 slices. On 5-fold training cross-validation, **SVM** was selected for the demo (`78.1%` two-stage dev balanced accuracy vs. `76.4%` for Random Forest, and `78.4%` direct vs. `67.0%` for kNN and `69.5%` for Logistic Regression). The shortcut baseline scored `87.9%` on training CV and `75.3%` on held-out test, showing that image size, crop, and global brightness carry substantial class information.
-
-Candidate localization was weak on the 30 published reference masks, with mean Dice of **0.000** (max `0.005`) for glioma, **0.334** for meningioma, and **0.135** for pituitary (in the Dice examples, glioma ID 1841 and meningioma ID 287 miss the manual contour to the left and right, respectively). In the Random Forest 5-fold ablation on training data, adding **position** features raised balanced accuracy from **75.0%** to **77.2%**; across mixed views, `ny >= 0.65` contained **33.5%** of `pituitary` candidates and **52.0%** of `glioma` candidates.
-
-On the 50-slice robustness check, two-stage SVM accuracy dropped from **78.0%** (original) to **72.0%** (`5×5` blur), **66.0%** (Gaussian noise or `-10°` rotation), **64.0%** (`+30%` brighter), **62.0%** (`-30%` dimmer), and **56.0%** (`+10°` rotation). In the top-10 highest-score failure gallery, **9 of 10** errors are gate false negatives (tumor slices rejected as `notumor`) and **1** is a subtype confusion (`meningioma` predicted as `pituitary`, model score `99.6%`).
+Candidate localization was weak on the 30 published reference masks, with mean Dice of **0.000** (max `0.005`) for glioma, **0.334** for meningioma, and **0.135** for pituitary (in the Dice examples, glioma ID 1841 and meningioma ID 287 miss the manual contour to the left and right, respectively). On the 50-slice robustness check, raw-feature two-stage SVM accuracy dropped from **78.0%** (original) to **72.0%** (`5×5` blur), **66.0%** (Gaussian noise or `-10°` rotation), **64.0%** (`+30%` brighter), **62.0%** (`-30%` dimmer), and **56.0%** (`+10°` rotation). In the top-10 highest-score failure gallery, **9 of 10** errors are gate false negatives and **1** is a subtype confusion (`meningioma → pituitary`, model score `99.6%`).
 
 [Read the five-page report](docs/report.pdf) · [See the confusion matrices](docs/images/confusion-matrices.png) · [How to interpret the results](docs/methodology.md#cell-17--held-out-results)
 
