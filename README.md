@@ -22,7 +22,7 @@
 
 The notebook takes one MRI slice, estimates a brain mask, and measures a bright candidate region. A binary classifier first decides whether to send the slice to a tumor subtype classifier. The four final labels are **glioma**, **meningioma**, **pituitary tumor**, and **no tumor**.
 
-The saved experiment uses **2,000 training slices** (`500` per class), **600 held-out slices** (`150` per class), and **38 hand-engineered features**. It compares a two-stage **Random Forest** and **RBF SVM** against direct four-class models, **kNN** / **Logistic Regression** baselines, and a shortcut baseline built from image size, crop, and brightness. Every intermediate image and mask is displayed, and no deep learning is used anywhere in the pipeline.
+The original experiment uses **2,000 training slices** (`500` per class), **600 held-out slices** (`150` per class), and **38 hand-engineered features**. It compares a two-stage **Random Forest** and **RBF SVM** against direct four-class models, **kNN** / **Logistic Regression** baselines, and a shortcut baseline built from image size, crop, and brightness. Every intermediate image and mask is displayed, and no deep learning is used anywhere in the pipeline. The [final Section 7.2 evaluation](#held-out-results) separately uses **1,998 training slices and 31 cleaned predictors**.
 
 ## Run in Colab
 
@@ -50,6 +50,8 @@ $env:MRI_WORK_DIR = "mri_outputs"
 
 After the models have fitted, upload a grayscale or color image in Colab's Files panel and run this in a new cell. Use the path shown next to your uploaded file.
 
+This demo uses the **original 38-feature models and 0.50 gate**, trained on 2,000 slices. The final cleaned-feature study in Section 7.2 is reported separately below; running its cells does not replace the models used by `predict()` or the browser lab.
+
 ```python
 label, score, steps = predict("/content/example.jpg")
 print(f"{label} (model score {score:.1%})")
@@ -59,6 +61,8 @@ show_steps(steps)
 `label` is the predicted class. `score` comes from the fitted models' chosen route (`1 - tumor_prob` for `notumor`, or `tumor_prob * subtype_prob` for tumor subtypes). `steps` contains the images, masks, and geometry used to draw the panels above. [Demo input, output, and score calculation](docs/methodology.md#cell-18--single-image-demo)
 
 ## How it works
+
+The flow below is the original 38-feature demo route with gate threshold 0.50. The final Section 7.2 study uses the cleaned table and a CV-selected 0.550 threshold.
 
 ```mermaid
 flowchart LR
@@ -107,14 +111,18 @@ Evaluated **once** on the 600 held-out test slices after fingerprint-grouped 5-f
 | --- | ---: | ---: | ---: | ---: | --- |
 | Stage 1 · Tumor gate (tumor vs. none) | 600 | 92.0% | 92.0% | 89.9% | 89.4%–94.3% |
 | Stage 2 · Tumor subtypes (true tumors) | 450 | 75.6% | 75.6% | 75.4% | 71.7%–79.3% |
-| Two-stage · 4-class (`t = 0.50` default) | 600 | **76.0%** | **76.0%** | **75.6%** | 72.6%–79.3% |
-| Two-stage · 4-class (`t = 0.550`, chosen on CV) | 600 | 75.3% | 75.3% | 74.9% | 72.0%–78.4% |
+| Two-stage · 4-class (`t = 0.50` comparison) | 600 | 76.0% | 76.0% | 75.6% | 72.6%–79.3% |
+| Two-stage · 4-class (`t = 0.550`, chosen on CV) | 600 | **75.3%** | **75.3%** | **74.9%** | 72.0%–78.4% |
 | Direct · 4-class (SVM) | 600 | 75.8% | 75.8% | 75.5% | 72.4%–78.9% |
 | Size, crop, and brightness baseline (diagnostic) | 600 | 75.3% | 75.3% | 74.4% | — |
 
-On fingerprint-grouped 5-fold training CV (`features_v2.csv`, tuned SVM), adding **position** features raised **pituitary recall** from **70.0%** to **75.2%** and **pituitary F1** from **70.4%** to **75.8%** (overall balanced accuracy **76.6% → 79.3%**; position alone **45.4%**). The gap between two-stage and direct 4-class falls inside the 95% confidence intervals, and the diagnostic size/brightness baseline matches the chosen two-stage pipeline (`75.3%`), showing that dataset-level cues carry substantial class information.
+The saved confusion matrices use the CV-selected **0.550** threshold where applicable. The 0.50 result is a comparison, not a threshold selected after viewing the test results. Stage 2 receives all 450 true tumors independently of the gate. Confidence intervals use 1,000 bootstrap resamples; overlapping intervals alone do not establish equivalence or a paired significance result.
+
+On fingerprint-grouped 5-fold training CV (`features_v2.csv`, tuned SVM), adding **position** features raised **pituitary recall** from **70.0%** to **75.2%** and **pituitary F1** from **70.4%** to **75.8%** (overall balanced accuracy **76.6% → 79.3%**; position alone **45.4%**). These are training-CV results. The original size/crop/brightness diagnostic matches the chosen final two-stage pipeline (`75.3%`) on the same held-out split, showing that dataset-level cues carry substantial class information.
 
 ### Raw-feature baseline (`features.csv`, Section 6)
+
+This original experiment uses **2,000 training slices, 38 features, and a 0.50 gate**. Its saved robustness scores and failure gallery also belong to these original models. Section 7.1 is a separate retuning comparison on raw features; Section 7.2 is the final cleaned-feature study. Do not interchange these runs.
 
 | Model (38 raw features) | Tumor detection, 600 slices | Subtype only, 450 tumor slices | Two-stage, 4 classes | Direct, 4 classes |
 | --- | ---: | ---: | ---: | ---: |
@@ -123,7 +131,7 @@ On fingerprint-grouped 5-fold training CV (`features_v2.csv`, tuned SVM), adding
 
 Candidate localization was weak on the 30 published reference masks, with mean Dice of **0.000** (max `0.005`) for glioma, **0.334** for meningioma, and **0.135** for pituitary (in the Dice examples, glioma ID 1841 and meningioma ID 287 miss the manual contour to the left and right, respectively). On the 50-slice robustness check, raw-feature two-stage SVM accuracy dropped from **78.0%** (original) to **72.0%** (`5×5` blur), **66.0%** (Gaussian noise or `-10°` rotation), **64.0%** (`+30%` brighter), **62.0%** (`-30%` dimmer), and **56.0%** (`+10°` rotation). In the top-10 highest-score failure gallery, **9 of 10** errors are gate false negatives and **1** is a subtype confusion (`meningioma → pituitary`, model score `99.6%`).
 
-[Read the five-page report](docs/report.pdf) · [See the confusion matrices](docs/images/confusion-matrices.png) · [How to interpret the results](docs/methodology.md#cell-17--held-out-results)
+[Read the 11-page report](docs/report.pdf) · [Plain-language technical guide](docs/evaluation.md#technical-guide-1-understand-the-decisions) · [Evaluation notes and report source](docs/evaluation.md) · [See the final confusion matrices](docs/images/confusion-matrices.png)
 
 ## Project files
 
@@ -132,8 +140,9 @@ Candidate localization was weak on the 30 published reference masks, with mean D
 | [`brain_tumor_template.ipynb`](brain_tumor_template.ipynb) | Run the full pipeline, inspect saved figures, or classify one uploaded slice. |
 | [`features.csv`](features.csv) | Inspect the 2,600 raw labeled feature rows (38 features + `image`, `label`, `split`). |
 | [`features_v2.csv`](features_v2.csv) | Cleaned 2,598-row feature table (`1,998` train, `600` test, 31 features + `fp`, `location`, `split`). |
-| [`docs/methodology.md`](docs/methodology.md) | Follow all 22 code cells and see where every feature and metric comes from. |
-| [`docs/report.pdf`](docs/report.pdf) | Read the five-page submission report with experiment design, results, limitations, and error examples. |
+| [`docs/methodology.md`](docs/methodology.md) | Follow the original pipeline walkthrough and the final Section 7.2 evaluation map; the current notebook has 48 code cells. |
+| [`docs/report.pdf`](docs/report.pdf) | Read the 11-page report: shared methods (1–2), final classification (3), original overlap/stress tests (4), original failures (5), demo/limitations (6), and a plain-language technical guide with examples and a code map (7–11). |
+| [`docs/evaluation.md`](docs/evaluation.md) | Editable source for report pages 3–11, with separate original/final results and a progressive technical guide. Rebuild using `python scripts/build_evaluation_report.py`; see the script for dependencies. |
 | [`docs/report_sections_A4.md`](docs/report_sections_A4.md) | Updated Dataset & Features report sections (pages 1–2) reflecting `features_v2.csv`, location counts, and v2 ablation. |
 | [`docs/discussion.md`](docs/discussion.md) | Rehearse the demo and review 40 oral-discussion questions. |
 | [`docs/images/mri-pipeline.png`](docs/images/mri-pipeline.png) | Eight-stage visual walkthrough figure from `show_steps()`. |
