@@ -105,9 +105,11 @@ flowchart LR
 | RBF SVM | 91.8% | 72.9% | 73.8% | 74.7% |
 | Size, crop, and brightness baseline | — | — | — | 75.3% |
 
-Cells show accuracy. The subtype-only test gives that model all 450 true tumor slices. The two-stage result includes errors from the binary gate on all 600 slices. The shortcut baseline scored highest on this test, so image appearance and dimensions carry substantial class information. Candidate localization was weak on the 30 published reference masks, with mean Dice of about **0.0005** for glioma, **0.334** for meningioma, and **0.135** for pituitary.
+Cells show accuracy. The subtype-only test gives that model all 450 true tumor slices. The two-stage result includes errors from the binary gate on all 600 slices. On 5-fold training cross-validation, **SVM** was selected for the demo (`78.1%` two-stage dev balanced accuracy vs. `76.4%` for Random Forest, and `78.4%` direct vs. `67.0%` for kNN and `69.5%` for Logistic Regression). The shortcut baseline scored `87.9%` on training CV and `75.3%` on held-out test, showing that image size, crop, and global brightness carry substantial class information.
 
-In the Random Forest 5-fold ablation on training data, adding **position** features raised balanced accuracy from **75.0%** to **77.2%**; across mixed views, `ny >= 0.65` contained **33.5%** of `pituitary` candidates and **52.0%** of `glioma` candidates.
+Candidate localization was weak on the 30 published reference masks, with mean Dice of **0.000** (max `0.005`) for glioma, **0.334** for meningioma, and **0.135** for pituitary (in the Dice examples, glioma ID 1841 and meningioma ID 287 miss the manual contour to the left and right, respectively). In the Random Forest 5-fold ablation on training data, adding **position** features raised balanced accuracy from **75.0%** to **77.2%**; across mixed views, `ny >= 0.65` contained **33.5%** of `pituitary` candidates and **52.0%** of `glioma` candidates.
+
+On the 50-slice robustness check, two-stage SVM accuracy dropped from **78.0%** (original) to **72.0%** (`5×5` blur), **66.0%** (Gaussian noise or `-10°` rotation), **64.0%** (`+30%` brighter), **62.0%** (`-30%` dimmer), and **56.0%** (`+10°` rotation). In the top-10 highest-score failure gallery, **9 of 10** errors are gate false negatives (tumor slices rejected as `notumor`) and **1** is a subtype confusion (`meningioma` predicted as `pituitary`, model score `99.6%`).
 
 [Read the five-page report](docs/report.pdf) · [See the confusion matrices](docs/images/confusion-matrices.png) · [How to interpret the results](docs/methodology.md#cell-17--held-out-results)
 
@@ -119,6 +121,7 @@ In the Random Forest 5-fold ablation on training data, adding **position** featu
 | [`features.csv`](features.csv) | Inspect the 2,600 labeled feature rows (38 features + `image`, `label`, `split`). |
 | [`docs/methodology.md`](docs/methodology.md) | Follow all 22 code cells and see where every feature and metric comes from. |
 | [`docs/report.pdf`](docs/report.pdf) | Read the five-page submission report with experiment design, results, limitations, and error examples. |
+| [`docs/report_sections_A4.md`](docs/report_sections_A4.md) | Updated Dataset & Features report sections (pages 1–2) reflecting `features_v2.csv`, location counts, and v2 ablation. |
 | [`docs/discussion.md`](docs/discussion.md) | Rehearse the demo and review 40 oral-discussion questions. |
 | [`docs/images/mri-pipeline.png`](docs/images/mri-pipeline.png) | Eight-stage visual walkthrough figure from `show_steps()`. |
 | [`docs/images/confusion-matrices.png`](docs/images/confusion-matrices.png) | Held-out test confusion matrices for Stage 1, Stage 2, and End-to-End 4-class evaluation. |
@@ -126,7 +129,7 @@ In the Random Forest 5-fold ablation on training data, adding **position** featu
 
 ### Runtime outputs (`WORK`)
 
-Running the notebook also writes intermediate and evaluation files to `WORK` (`mri_outputs/` by default): `features.csv`, `ablation.csv`, `robustness.csv` (50 test slices across 7 conditions: original, Gaussian noise, ±30% brightness, `5×5` blur, ±10° rotation), `dice_cases.csv`, `dice_summary.csv`, `pipeline.png`, `importance.png`, `dice_examples.png`, and compressed `.npz` preprocessing caches.
+Running the notebook also writes intermediate and evaluation files to `WORK` (`mri_outputs/` by default): `features.csv`, `features_v2.csv` (cleaned 31-feature table with `fp` and `location`), `location_table.csv`, `feature_groups_v2.csv`, `ablation.csv`, `robustness.csv` (50 test slices across 7 conditions: original, Gaussian noise, ±30% brightness, `5×5` blur, ±10° rotation), `dice_cases.csv`, `dice_summary.csv`, `pipeline.png`, `importance.png`, `dice_examples.png`, and compressed `.npz` preprocessing caches.
 
 ## Feature dictionary (38 features)
 
@@ -141,6 +144,21 @@ When no candidate survives morphological opening, `has_cand = 0` and all 32 cand
 | **Position** | 4 | `cx`, `cy`, `center_distance`, `border_distance` | Normalized centroid in the brain box, distance to `(0.5, 0.5)`, and normalized border distance. |
 | **GLCM Texture** | 4 | `glcm_contrast`, `glcm_homog`, `glcm_energy`, `glcm_corr` | 16-level GLCM averaged over 4 angles (`0, π/4, π/2, 3π/4`) on the candidate bounding box. |
 | **LBP Texture** | 10 | `lbp_0` … `lbp_9` | Normalized 10-bin uniform LBP (`P=8, R=1`) histogram over candidate pixels. |
+
+### Cleaned feature table (`features_v2.csv`) & location breakdown
+
+Without re-extracting images, `clean_features()` produces a **31-feature** cleaned table (`1,998` training rows after dropping `2` near-identical `notumor` measurement pairs, `600` test rows, plus `fp` fingerprint and `location`):
+
+- Adds explicit `center` / `base` / `edge` / `none` location labels (and four `location_*` indicators) using the `candidate_position()` cut-offs (`cy >= 0.65` → `base`, `border_distance < 0.09` → `edge`).
+- Clips `circularity` to `1.0` (`39` training rows exceeded `1.0`), replaces `23` no-candidate rows and `15` tiny-candidate (`< 30 px`) GLCM rows with **training-only medians**, and drops saturated `max_int` (`43.3%` at `1.0`) and the `10` LBP bins.
+- On 5-fold training CV (Random Forest), cleaning raised balanced accuracy from **76.9%** (`38` raw features) to **77.7%** (`31` cleaned features). **Whole-brain** statistics carry the most signal (`−6.6` points to **71.2%** when dropped; **69.6%** alone), followed by **position** (`−1.9` points to **75.8%**), while dropping **GLCM** raised CV balanced accuracy to **78.6%**.
+
+| Class (train, n = 1,998) | center | base | edge | none |
+| --- | ---: | ---: | ---: | ---: |
+| glioma | 173 (34.6%) | 260 (52.0%) | 67 (13.4%) | 0 (0.0%) |
+| meningioma | 297 (59.4%) | 131 (26.2%) | 72 (14.4%) | 0 (0.0%) |
+| pituitary | 232 (46.4%) | 166 (33.2%) | 98 (19.6%) | 4 (0.8%) |
+| notumor | 256 (51.4%) | 162 (32.5%) | 61 (12.2%) | 19 (3.8%) |
 
 ## Hard rules, data, and limitations
 
