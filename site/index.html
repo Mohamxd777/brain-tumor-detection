@@ -100,7 +100,7 @@
           </details>
 
           <button id="run" class="button primary full" type="button" disabled>Run pipeline <span aria-hidden="true">→</span></button>
-          <p class="control-note">Models were fitted on stretch-normalized training features with default thresholds (95%, 0.08).</p>
+          <p class="control-note">Live demo: original 38-feature models, 2,000 training slices, and a 0.50 tumor gate. Fitted with percentile stretch, 95% bright cutoff, and 0.08 erosion. The final study below uses 31 cleaned features.</p>
         </aside>
 
         <div class="workspace" id="workspace" aria-busy="false">
@@ -153,26 +153,26 @@
     </section>
 
     <section class="wrap section evidence" id="results" aria-labelledby="results-title">
-      <div class="section-head"><div><p class="eyebrow"><span></span> Saved Colab &amp; Section 7 results</p><h2 id="results-title">Read the results</h2></div><p>600 held-out slices evaluated once after fingerprint-grouped 5-fold CV tuning on the cleaned 31-feature table (<code>features_v2.csv</code>).</p></div>
+      <div class="section-head"><div><p class="eyebrow"><span></span> Final saved Section 7.2 results</p><h2 id="results-title">Read the results</h2></div><p>600 held-out slices (150 per class), after fingerprint-grouped 5-fold CV tuning on 1,998 training slices and 31 cleaned features (<code>features_v2.csv</code>). The selected gate threshold is 0.550.</p></div>
       <div class="evidence-grid">
         <div class="results-card">
           <table>
-            <caption class="visually-hidden">Held-out model performance on features_v2.csv</caption>
-            <thead><tr><th>Evaluation (SVM on v2)</th><th>Bal. acc</th><th>Macro F1</th><th>95% CI</th></tr></thead>
+            <caption class="visually-hidden">Final held-out model performance on features_v2.csv. Confidence intervals are for balanced accuracy, using 1,000 bootstrap resamples. No interval was estimated for the diagnostic baseline.</caption>
+            <thead><tr><th scope="col">Evaluation (SVM on v2)</th><th scope="col">Bal. acc</th><th scope="col">Macro F1</th><th scope="col">95% CI (bal. acc)</th></tr></thead>
             <tbody>
               <tr><th scope="row">Stage 1 · Tumor gate</th><td>92.0%</td><td>89.9%</td><td>89.4–94.3%</td></tr>
               <tr><th scope="row">Stage 2 · Subtypes (n=450)</th><td>75.6%</td><td>75.4%</td><td>71.7–79.3%</td></tr>
-              <tr><th scope="row">Two-stage (t = 0.50)</th><td><strong>76.0%</strong></td><td>75.6%</td><td>72.6–79.3%</td></tr>
-              <tr><th scope="row">Two-stage (t = 0.550, CV)</th><td>75.3%</td><td>74.9%</td><td>72.0–78.4%</td></tr>
+              <tr><th scope="row">Two-stage (t = 0.50, comparison)</th><td>76.0%</td><td>75.6%</td><td>72.6–79.3%</td></tr>
+              <tr><th scope="row">Two-stage (t = 0.550, CV-selected)</th><td><strong>75.3%</strong></td><td>74.9%</td><td>72.0–78.4%</td></tr>
               <tr><th scope="row">Direct 4-class (SVM)</th><td>75.8%</td><td>75.5%</td><td>72.4–78.9%</td></tr>
-              <tr><th scope="row">Size + brightness baseline</th><td>75.3%</td><td>74.4%</td><td>diagnostic</td></tr>
+              <tr><th scope="row">Size + crop + brightness baseline</th><td>75.3%</td><td>74.4%</td><td>Not estimated</td></tr>
             </tbody>
           </table>
-          <p><strong>Position &amp; pituitary (CV):</strong> Adding position features raised pituitary recall from <strong>70.0% → 75.2%</strong> and F1 from <strong>70.4% → 75.8%</strong> (overall 76.6% → 79.3%). The direct vs. two-stage gap falls inside the 95% confidence intervals.</p>
+          <p><strong>Position &amp; pituitary (training CV):</strong> Adding position features raised pituitary recall from <strong>70.0% → 75.2%</strong> and F1 from <strong>70.4% → 75.8%</strong> (overall balanced accuracy 76.6% → 79.3%). Confidence intervals use 1,000 bootstrap resamples; overlap alone does not establish equivalence. The size/crop/brightness row is the original diagnostic baseline on the same held-out split.</p>
         </div>
-        <figure class="matrix"><div class="matrix-frame"><img src="assets/confusion-matrices.png" alt="Confusion matrices for the tuned SVM binary gate, subtype classifier, and two-stage end-to-end predictions on features_v2.csv" loading="lazy"></div><figcaption>Section 7.2 (<code>features_v2.csv</code>): binary gate, true-tumor subtypes, and end-to-end two-stage predictions.</figcaption></figure>
+        <figure class="matrix"><div class="matrix-frame"><img src="assets/confusion-matrices.png" alt="Final Section 7.2 confusion matrices: SVM gate on 600 slices, subtypes on 450 true tumors, and end-to-end predictions at gate threshold 0.550" loading="lazy"></div><figcaption>Final Section 7.2 (<code>features_v2.csv</code>): Stage 1 gate, Stage 2 on 450 true tumors independently of the gate, and end-to-end predictions. Gate threshold <strong>t = 0.550</strong>; selected two-stage balanced accuracy <strong>75.3%</strong>.</figcaption></figure>
       </div>
-      <div class="project-links"><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/methodology.md">Code walkthrough ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/brain_tumor_template.ipynb">Colab notebook ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/report.pdf">Course report ↗</a></div>
+      <div class="project-links"><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/main/docs/methodology.md">Code walkthrough ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/main/brain_tumor_template.ipynb">Colab notebook ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/main/docs/report.pdf">Latest course report ↗</a></div>
     </section>
   </main>
   <footer class="footer"><div class="wrap footer-content"><div><a class="brand" href="#top"><span class="scan-icon" aria-hidden="true"></span>MRI Slice Lab</a><p>Educational course project. Not for medical use or diagnosis.</p></div><div><strong>Supervised by Dr. Hagar Loay and Dr. Ahmed Hamza</strong><p>Example images from Masoud Nickparvar, <a href="https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset">Brain Tumor MRI Dataset</a>, CC BY 4.0.</p></div></div></footer>
