@@ -13,7 +13,7 @@
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-RF%20%7C%20SVM%20%7C%20kNN%20%7C%20LR-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
 [![Dataset](https://img.shields.io/badge/Kaggle-Brain%20Tumor%20MRI%20(7%2C023)-20BEFF?style=for-the-badge&logo=kaggle&logoColor=white)](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset)
 
-[Overview](#-overview) • [Results Summary](#-results-summary) • [Repository Files](#-repository-files) • [Pipeline Architecture](#-pipeline-architecture) • [Notebook Deep Dive](#-notebook-deep-dive-cell-by-cell) • [Feature Dictionary](#-feature-dictionary-38-features) • [ML & Ablation](#-machine-learning--ablation) • [Robustness & Dice](#-robustness-dice--live-demo) • [Generated Outputs](#-generated-outputs-work) • [Running](#-running-the-notebook) • [Hard Rules & Risks](#-hard-rules-limitations--discussion-notes)
+[Overview](#-overview) • [Current Results](#current-notebook) • [Earlier Results](#-earlier-results-summary) • [Repository Files](#-repository-files) • [Pipeline Architecture](#-pipeline-architecture) • [Notebook Deep Dive](#-earlier-notebook-deep-dive-cell-by-cell) • [Feature Dictionary](#-feature-dictionary-38-features) • [ML & Ablation](#-machine-learning--ablation) • [Robustness & Dice](#-robustness-dice--live-demo) • [Generated Outputs](#-generated-outputs-work) • [Running](#-running-the-notebook) • [Hard Rules & Risks](#-hard-rules-limitations--discussion-notes)
 
 </div>
 
@@ -31,9 +31,25 @@ Every step is transparent and inspectable:
 
 ---
 
-## 📊 Results Summary
+## Current notebook
 
-Observed metrics reported in the notebook's held-out test run and discussion (`SEED = 42`, `500/class` train, `150/class` test):
+[Open in Colab](https://colab.research.google.com/github/Mohamxd777/brain-tumor-detection/blob/finished-work/brain_tumor_template.ipynb) and select **Runtime → Run all**.
+The notebook downloads the dataset through KaggleHub and saves the sample lists, feature tables, and metrics in `mri_outputs/`.
+
+The notebook keeps the official `Training` and `Testing` folders separate. It selects 500 training and 150 test slices per class. The visual duplicate check found zero matches between the selected training and test rows and 25 repeated fingerprints within the test sample.
+
+| Evaluation | Accuracy | Balanced accuracy |
+| --- | ---: | ---: |
+| Tumor gate | 89.2% | 87.9% |
+| Subtype on true tumor slices | 68.9% | 68.9% |
+| Two-stage four-class | 68.8% | 68.8% |
+| Direct four-class (random forest) | 72.2% | 72.2% |
+
+The notebook also includes the saved plots, failure gallery, and demo. The earlier results and deep dive below describe the previous 38-feature experiment in the [course report](docs/report.pdf).
+
+## 📊 Earlier Results Summary
+
+Observed metrics from the earlier experiment documented in the course report (`SEED = 42`, `500/class` train, `150/class` test):
 
 | Evaluation | Model / Scope | Key Finding |
 | --- | --- | --- |
@@ -53,7 +69,7 @@ Observed metrics reported in the notebook's held-out test run and discussion (`S
 
 | File | Purpose & Contents |
 | --- | --- |
-| [brain_tumor_template.ipynb](brain_tumor_template.ipynb) | **Complete 40-cell Colab/Jupyter notebook** implementing all 6 stages: dataset download & fingerprint deduplication, preprocessing & normalization comparison, skull removal & tumor candidate segmentation, 38-feature extraction, 5-fold `GridSearchCV` tuning & ablation, held-out test evaluation, failure gallery, 50-slice robustness testing, 30-mask Dice scoring, and the `predict(path)` live demo. |
+| [brain_tumor_template.ipynb](brain_tumor_template.ipynb) | Current Colab notebook with direct KaggleHub download, official-folder sampling, image processing, model comparison, and saved test and demo outputs. |
 | [Brain Tumor Detection in MRI — Project Requirements and Task Division.pdf](Brain%20Tumor%20Detection%20in%20MRI%20—%20Project%20Requirements%20and%20Task%20Division.pdf) | **11-page project specification** for CCS4505 Project 12 (difficulty 3): hard rules, required deliverables (`.ipynb`, PDF report, `features.csv`, live demo), shared code interface, 5-member task division, 4-week gates, discussion question bank, and risk/mitigation matrix. |
 | [README.md](README.md) | This documentation file. |
 
@@ -76,7 +92,7 @@ flowchart LR
 
 ---
 
-## 🔍 Notebook Deep Dive (Cell by Cell)
+## 🔍 Earlier Notebook Deep Dive (Cell by Cell)
 
 ### 0. Global Constants & Environment (Cell 2)
 
@@ -92,13 +108,13 @@ flowchart LR
 | `TUMOR_PERCENTILE` | `95` | Percentile cutoff inside `brain` for candidate segmentation |
 | `EROSION_FRAC` | `0.08` | Erosion radius as fraction of $\sqrt{\text{head area}}$ |
 | `BRAIN_RATIO_RANGE` | `(0.3, 0.9)` | Acceptable `brain / head` area ratio during skull removal |
-| `WORK` | `MRI_WORK_DIR` or `"mri_outputs"` | Output directory for `.npz` caches, `.csv` tables, and `.png` figures |
+| `WORK` | `mri_outputs/` | Output directory for `.npz` caches, `.csv` tables, and `.png` figures |
 
 ---
 
 ### 1. Data Loading, Perceptual Deduplication & Caching (Cells 1–4)
 
-- **Download:** Uses `kagglehub.dataset_download("masoudnickparvar/brain-tumor-mri-dataset")` (or `MRI_DATA_DIR` if set locally). Scans all **7,200** readable images across `Training` and `Testing`.
+- **Download:** Uses `kagglehub.dataset_download("masoudnickparvar/brain-tumor-mri-dataset")`. Scans all **7,200** readable images across `Training` and `Testing`.
 - **Deduplication (`fingerprint(gray)`):** Computes a compact perceptual pixel-comparison hash. Before sampling:
   - Removes **3** fingerprints that appear under conflicting class labels.
   - Keeps one copy per fingerprint within each folder.
@@ -185,7 +201,7 @@ All models run inside `Pipeline([("scale", StandardScaler()), ("model", ...)])` 
 
 ## 💾 Generated Outputs (`WORK`)
 
-Running [brain_tumor_template.ipynb](brain_tumor_template.ipynb) writes the following artifacts into `WORK` (`MRI_WORK_DIR` or `mri_outputs/`):
+Running [brain_tumor_template.ipynb](brain_tumor_template.ipynb) writes the following artifacts into `WORK` (`mri_outputs/`):
 
 | Artifact | Description |
 | --- | --- |
@@ -211,12 +227,7 @@ Running [brain_tumor_template.ipynb](brain_tumor_template.ipynb) writes the foll
    ```bash
    pip install numpy pandas matplotlib scipy scikit-image scikit-learn opencv-python kagglehub
    ```
-2. Optionally point to a pre-downloaded dataset and output folder:
-   ```powershell
-   $env:MRI_DATA_DIR = "E:\data\brain-tumor-mri-dataset"
-   $env:MRI_WORK_DIR = "mri_outputs"
-   ```
-3. Execute [brain_tumor_template.ipynb](brain_tumor_template.ipynb) top-to-bottom.
+2. Execute [brain_tumor_template.ipynb](brain_tumor_template.ipynb) top-to-bottom. KaggleHub manages the dataset download.
 
 ---
 
