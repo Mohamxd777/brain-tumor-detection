@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Evaluation notes | MRI Slice Lab</title><link rel="stylesheet" href="styles.css"></head><body><header class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html#results">MRI Slice Lab</a><nav aria-label="Evaluation navigation"><a href="index.html#results">Back to results</a><a class="nav-cta" href="assets/course-report.pdf">Read report PDF</a></nav></div></header><main class="wrap evaluation-notes"><h1>Evaluation notes</h1><p>Original and final experiments, with the saved evidence for Ezzat's presentation.</p><h2>Final held-out classification</h2>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Evaluation notes | MRI Slice Lab</title><link rel="stylesheet" href="styles.css"></head><body><header class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html#results">MRI Slice Lab</a><nav aria-label="Evaluation navigation"><a href="index.html#results">Back to results</a><a class="nav-cta" href="assets/course-report.pdf">Read report PDF</a></nav></div></header><main class="wrap evaluation-notes"><h1>Evaluation notes</h1><p>Original and final experiments, with the saved evidence for Ezzat's presentation.</p><h2 id="final-held-out-classification">Final held-out classification</h2>
 <p><strong>Experiment boundary.</strong> Pages 1-2 describe the original image-processing and 38-feature pipeline. The final study below uses its cleaned copy, <code>features_v2.csv</code>: <strong>1,998 training slices, 31 predictors, and 600 held-out test slices</strong>. The original results, stress tests, and failure gallery are retained on the following pages under their own labels. No models were retrained for this report revision.</p>
-<h3>Final study: Section 7.2, cleaned features</h3>
+<h3 id="final-study-section-72-cleaned-features">Final study: Section 7.2, cleaned features</h3>
 <p>Random Forest and RBF SVM were compared using fingerprint-grouped five-fold training cross-validation (<code>StratifiedGroupKFold</code>, groups = <code>fp</code>). Tuned SVM was selected for the gate, subtype, and direct tasks. The two-stage gate threshold <strong>0.550</strong> was chosen using training-fold predictions; the 0.50 row is a comparison, not a replacement selected after seeing test results.</p>
 <div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
 <thead>
@@ -111,7 +111,7 @@
 </table></div>
 <p>The direct SVM gets 455/600 labels correct. The diagnostic baseline matches the selected cascade's 75.3%, so dataset-level cues remain a concern. Final grouped-CV position ablation raises pituitary recall from 70.0% to 75.2% and F1 from 70.4% to 75.8% (overall balanced accuracy 76.6% to 79.3%); these are training-CV results, not held-out improvements.</p>
 <hr/>
-<h2>Original experiment: classification, Dice and stress tests</h2>
+<h2 id="original-experiment-classification-dice-and-stress-tests">Original experiment: classification, Dice and stress tests</h2>
 <p><strong>Original run (Section 6).</strong> <code>features.csv</code>, 2,000 training slices, 38 features, stratified five-fold tuning, and a 0.50 gate. These are original-model results; Section 7.1 is a separate raw-feature retuning comparison, and Section 7.2 is the final cleaned-feature study.</p>
 <div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
 <thead>
@@ -140,7 +140,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>Candidate overlap on 30 published manual masks</h3>
+<h3 id="candidate-overlap-on-30-published-manual-masks">Candidate overlap on 30 published manual masks</h3>
 <p>Dice = 2 x intersection / (candidate area + reference area), computed on the original pixel grid. Ten fixed pairs per tumor class use Jun Cheng's published manual masks via Srushrey's PNG conversion. Each 16-bit image is scaled to 8 bits before processing. These are not team-drawn annotations; instructor acceptance of that substitution is still unconfirmed.</p>
 <div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
 <thead>
@@ -178,7 +178,7 @@
 </table></div>
 <p><img alt="Published manual reference in green and generated candidate in yellow." loading="lazy" src="assets/dice-examples.png"/></p>
 <p>Figure 5. All three examples have zero overlap; these are not class averages. The glioma mean rounds to 0.000, with maximum 0.005. Shared source material with the classification release prevents an independent-generalization claim.</p>
-<h3>Same 50 held-out slices, original two-stage SVM</h3>
+<h3 id="same-50-held-out-slices-original-two-stage-svm">Same 50 held-out slices, original two-stage SVM</h3>
 <p>Each condition starts from the original slice and reruns the full image pipeline. The fitted models are reused; perturbations are not stacked. The subset has slightly unequal class counts.</p>
 <div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
 <thead>
@@ -236,7 +236,7 @@
 </table></div>
 <p>The largest accuracy drop is 22 percentage points under +10-degree rotation. These small synthetic checks do not establish robustness across scanners or hospitals, and were not rerun on the final 31-feature models.</p>
 <hr/>
-<h2>Original experiment: failure gallery</h2>
+<h2 id="original-experiment-failure-gallery">Original experiment: failure gallery</h2>
 <p>The ten highest-score incorrect predictions from the original 38-feature two-stage SVM contain <strong>nine gate false negatives and one subtype error</strong>. They are selected examples, not the distribution of every test error. The most confident error is meningioma predicted as pituitary, with a model score of 99.6%.</p>
 <p><img alt="Ten original-model failures with generated candidate outlines." loading="lazy" src="assets/failure-gallery.png"/></p>
 <p>Figure 6. Read left to right, top row then bottom row. Captions show true label, prediction, candidate location, and rounded model score. Image IDs below refer to the Kaggle Testing folders; G = glioma, M = meningioma, P = pituitary, N = no tumor.</p>
@@ -314,8 +314,8 @@
 </table></div>
 <p>The failed stage and measurements are recorded outputs. The visual interpretations are inspection hypotheses, not proven causes or reference-mask measurements. Correct classification and correct localization are separate questions; no manual contour is supplied for these ten gallery slices.</p>
 <hr/>
-<h2>Live demo, limitations and future work</h2>
-<h3>Show the original-model demo honestly</h3>
+<h2 id="live-demo-limitations-and-future-work">Live demo, limitations and future work</h2>
+<h3 id="show-the-original-model-demo-honestly">Show the original-model demo honestly</h3>
 <p>The notebook's <code>predict()</code> and MRI Slice Lab use the original 38-feature models, 2,000 training slices, and a 0.50 gate. Running Section 7.2 does not upgrade <code>predict()</code> to the final 31-feature models or its selected 0.550 threshold.</p>
 <p>Run the notebook through fitting the original models, upload a public or anonymized image, and use its path:</p>
 <pre><code class="language-python">label, score, steps = predict("/content/example.jpg")
@@ -329,7 +329,7 @@ show_steps(steps)
 <li>Explain one gate miss and the subtype error from the saved gallery. The browser's three tricky-case presets are different examples.</li>
 </ol>
 <p>On the no-tumor route, score = 1 - P(tumor); on a tumor route, score = P(tumor) x P(subtype | tumor). It is a fitted route score, not a calibrated probability that the end-to-end label is correct. Rehearse grayscale, color, unfamiliar sizes, and invalid inputs in a fresh runtime before presenting; this document revision does not claim those rehearsals were performed.</p>
-<h3>Limitations</h3>
+<h3 id="limitations">Limitations</h3>
 <ul>
 <li>Patient IDs are absent. Fingerprint screening and grouped CV do not establish a patient-independent split.</li>
 <li>The size/crop/brightness diagnostic reaches 75.3%, matching the selected final cascade. Dataset shortcuts may account for part of the performance.</li>
@@ -339,8 +339,244 @@ show_steps(steps)
 <li>Bootstrap intervals describe uncertainty for fixed saved predictions. Their overlap does not establish equivalence between classifiers.</li>
 <li>The masks are credited published annotations, not team drawings. Whether they satisfy the course plan remains unresolved. This is an educational project, not a clinical diagnostic system.</li>
 </ul>
-<h3>Future work</h3>
+<h3 id="future-work">Future work</h3>
 <p>Evaluate an independent patient-identified dataset and report results by orientation and acquisition source. Improve classical candidate selection and assess it on more annotated slices. Repeat stress tests and regenerate a failure gallery using the final cleaned models, then verify a matching browser export. Fit score calibration using training/validation data and reserve test data for final evaluation.</p>
-<h3>Evidence and sources</h3>
+<h3 id="evidence-and-sources">Evidence and sources</h3>
 <p>All metrics and figures are saved notebook outputs (original Section 6; final Section 7.2). No new experiment is claimed. The 75.3% diagnostic is the original shortcut baseline on the same held-out split.</p>
-<p>Data: <a href="https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset">Nickparvar Brain Tumor MRI Dataset</a>. Manual annotations: <a href="https://doi.org/10.6084/m9.figshare.1512427">Jun Cheng, Figshare</a>, via <a href="https://huggingface.co/datasets/Srushrey/Figshare_Brain_Tumor">Srushrey PNG conversion</a>. See the original releases for licensing and attribution.</p></main></body></html>
+<p>Data: <a href="https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset">Nickparvar Brain Tumor MRI Dataset</a>. Manual annotations: <a href="https://doi.org/10.6084/m9.figshare.1512427">Jun Cheng, Figshare</a>, via <a href="https://huggingface.co/datasets/Srushrey/Figshare_Brain_Tumor">Srushrey PNG conversion</a>. See the original releases for licensing and attribution.</p>
+<hr/>
+<h2 id="technical-guide-1-understand-the-decisions">Technical guide 1: understand the decisions</h2>
+<p>This appendix explains the concepts behind Ezzat's results before tracing the website and code. The small invented examples are teaching examples; the measured project results remain in the labeled tables on pages 3-5.</p>
+<h3 id="one-image-two-possible-decisions">One image, two possible decisions</h3>
+<p>Stage 1 decides <strong>tumor or no tumor</strong>. If it predicts tumor, Stage 2 decides <strong>glioma, meningioma, or pituitary</strong>. An image rejected by the gate never reaches Stage 2. The complete process is called the two-stage system or cascade.</p>
+<p>For a test image whose known label is glioma: predicting no tumor is a gate mistake; predicting tumor and then pituitary is a subtype mistake; predicting tumor and then glioma is a correct final answer. A no-tumor image needs only a correct gate rejection.</p>
+<h3 id="features-models-and-svm">Features, models and SVM</h3>
+<p>A feature is a measured number, such as candidate area, mean brightness, texture, symmetry, or position. A feature vector is the ordered row of these numbers for one image. The classical classifiers receive these measurements rather than raw image pixels. A fitted scaler transforms them using training statistics.</p>
+<p>A model is a fitted decision rule. SVM means Support Vector Machine: it learns boundaries between labeled examples in feature space. The RBF kernel allows nonlinear boundaries. Random Forest combines decisions from multiple trees. The final study selects separately fitted SVMs for three tasks; using the same learning method does not make them the same fitted model.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Website row</th>
+<th scope="col">Fitted decision rule used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stage 1: tumor gate</td>
+<td>Model A: tumor versus no tumor</td>
+</tr>
+<tr>
+<td>Stage 2: tumor subtypes</td>
+<td>Model B: glioma versus meningioma versus pituitary</td>
+</tr>
+<tr>
+<td>Two-stage, t = 0.50</td>
+<td>Models A and B together; gate cutoff 50%</td>
+</tr>
+<tr>
+<td>Two-stage, t = 0.550</td>
+<td>The same A and B; gate cutoff 55%</td>
+</tr>
+<tr>
+<td>Direct four-class SVM</td>
+<td>Model C: glioma, meningioma, pituitary, or no tumor</td>
+</tr>
+<tr>
+<td>Size/crop/brightness baseline</td>
+<td>A separate Random Forest fitted on simple image properties</td>
+</tr>
+</tbody>
+</table></div>
+<p>The direct model <strong>includes no tumor among its possible answers</strong>. It chooses one of four labels in one decision, rather than first making a separate binary decision. Comparing it with the cascade tests whether splitting the task helps.</p>
+<h3 id="a-threshold-changes-routing-not-the-fitted-models">A threshold changes routing, not the fitted models</h3>
+<p>The gate estimates <code>P(tumor | features)</code>. It sends the slice to the subtype model when that estimate is at least threshold <code>t</code>. For an illustrative estimate of 53%, a 50% threshold passes the image and a 55% threshold rejects it. Only the cutoff changes between the two reported cascade comparisons; the fitted gate and subtype models are reused.</p>
+<p>Raising the threshold makes passing harder. This can reduce false tumor alarms but increase missed tumors. Lowering it allows more images through. A threshold selected using training CV stays selected even if another threshold happens to score higher on the held-out test.</p>
+<hr/>
+<h2 id="technical-guide-2-training-testing-and-table-rows">Technical guide 2: training, testing and table rows</h2>
+<h3 id="practice-validation-and-the-held-out-exam">Practice, validation and the held-out exam</h3>
+<p>Training images are the practice material: the model receives features and known labels while fitting. Held-out test images are kept out of fitting. For a test image, the program predicts without receiving its correct label as an input; evaluation then compares its prediction with that stored label.</p>
+<p>Five-fold cross-validation divides training rows into five groups. Each turn fits on four groups and validates on the remaining group. Every group takes a turn. Tuning compares model settings using these training-validation results. The final fitted models are then evaluated on the reserved test set. The different configurations in the table share that test set; the report does not claim that only one configuration was tested.</p>
+<p>Fingerprint-grouped CV keeps rows with the same perceptual image fingerprint in one fold. It helps control repeated-image overlap between fitting and validation rows. A fingerprint summarizes image appearance; it does not identify a patient or guarantee that all related slices are grouped together.</p>
+<h3 id="original-intermediate-and-final-experiments">Original, intermediate and final experiments</h3>
+<p>The original Section 6 run uses 38 features, 2,000 training slices and gate 0.50. Section 7.1 separately retunes the raw-feature models. The final Section 7.2 run uses the cleaned <code>features_v2.csv</code>, 31 predictors, 1,998 training slices, fingerprint-grouped CV, and the selected gate 0.550. The final table and plots describe this last run. The live demo, saved stress scores, and selected failure gallery still describe the original models.</p>
+<h3 id="read-every-row-of-the-final-website-table">Read every row of the final website table</h3>
+<p>The website abbreviation <code>n</code> means the number of evaluated slices. The following percentages refer to its balanced-accuracy column. The full accuracy, Macro F1 and confidence-interval values remain on page 3.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Row</th>
+<th scope="col">What is tested and how to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stage 1: 92.0%</td>
+<td>All 600 test images. The gate decides tumor/no tumor; it does not name the subtype.</td>
+</tr>
+<tr>
+<td>Stage 2: 75.6%</td>
+<td>All 450 images whose true labels are tumors. The gate is bypassed to evaluate subtype performance independently.</td>
+</tr>
+<tr>
+<td>Two-stage, t = 0.50: 76.0%</td>
+<td>All 600 images through the full cascade with the default cutoff. Both gate and subtype mistakes affect the final labels.</td>
+</tr>
+<tr>
+<td>Two-stage, t = 0.550: 75.3%</td>
+<td>The same fitted models and test images, with the cutoff selected on training-fold predictions. This is the selected cascade result.</td>
+</tr>
+<tr>
+<td>Direct four-class: 75.8%</td>
+<td>One classifier chooses among all four labels, including no tumor, on all 600 images.</td>
+</tr>
+<tr>
+<td>Simple baseline: 75.3%</td>
+<td>The original diagnostic uses dimensions, crop fraction and global intensity properties on the same held-out split. It is not another 31-feature model.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The baseline helps reveal dataset shortcuts. If image size and brightness predict labels well, acquisition or formatting differences may carry class information. A strong baseline is evidence to investigate; it does not prove that a particular feature caused any individual prediction.</p>
+<p>The position-and-pituitary paragraph is an ablation comparison: fit with position features, then without them, and compare training-CV performance. Its recall/F1 changes belong to the direct classifier's CV study, not the held-out cascade result. Position is measured in image coordinates across mixed MRI views.</p>
+<hr/>
+<h2 id="technical-guide-3-metrics-and-uncertainty">Technical guide 3: metrics and uncertainty</h2>
+<h3 id="accuracy-and-balanced-accuracy">Accuracy and balanced accuracy</h3>
+<p>Accuracy is the fraction of correct answers. In an invented test of ten images, eight correct answers give 80% accuracy. Now suppose eight images contain tumors and two do not, and a program always predicts tumor. Its accuracy is still 80%, although it misses every no-tumor case.</p>
+<p>Balanced accuracy averages the correct-detection rate within each actual class, giving each class equal weight. In that example, tumor recall is 100% and no-tumor recall is 0%, so balanced accuracy is 50%. The binary gate averages two class recalls; the final four-class task averages four.</p>
+<h3 id="precision-recall-f1-and-macro-f1">Precision, recall, F1 and Macro F1</h3>
+<p>For the tumor class: a true positive (TP) is a correctly detected tumor; a false negative (FN) is a tumor called no tumor; a false positive (FP) is a no-tumor image called tumor. A true negative (TN) is a correctly rejected no-tumor image. When evaluating another class, treat that class as positive and all others as negative.</p>
+<ul>
+<li><strong>Recall = TP / (TP + FN):</strong> how many actual members of the class were found.</li>
+<li><strong>Precision = TP / (TP + FP):</strong> how many predictions for the class were correct.</li>
+<li><strong>F1 = 2 x precision x recall / (precision + recall):</strong> combines both; a low value for either lowers the combined score.</li>
+<li><strong>Macro F1:</strong> calculate F1 separately for each class, then average equally. It is a combined score, not a fraction of all predictions that were correct.</li>
+</ul>
+<h3 id="work-through-the-actual-final-gate-matrix">Work through the actual final gate matrix</h3>
+<p>Rows are actual labels; columns are predictions. Diagonal cells are correct. These counts are the final Section 7.2 gate at threshold 0.550.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Actual class</th>
+<th scope="col" style="text-align: right;">Predicted no tumor</th>
+<th scope="col" style="text-align: right;">Predicted tumor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No tumor</td>
+<td style="text-align: right;">138</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td>Tumor</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">414</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tumor recall is 414/450 = 92%; no-tumor recall is 138/150 = 92%. Their average gives 92% balanced accuracy. Accuracy also equals (138 + 414)/600 = 92% here; that equality is specific to these counts.</p>
+<p>Tumor precision is 414/426, about 97.2%. No-tumor precision is 138/174, about 79.3%, because 36 missed tumors appear among the no-tumor predictions. The class F1 scores are about 94.5% and 85.2%; averaging the unrounded scores gives <strong>89.9% Macro F1</strong>. This explains why the two columns differ in the first row.</p>
+<h3 id="what-the-95-confidence-interval-describes">What the 95% confidence interval describes</h3>
+<p>The interval is for balanced accuracy. The notebook's <code>boot_ci()</code> repeatedly resamples saved true-label/prediction pairs with replacement, recalculates balanced accuracy, and takes the 2.5th and 97.5th percentiles across 1,000 resamples. Models are not retrained during this bootstrap.</p>
+<p>For the gate, the estimate is 92.0% and the interval is 89.4-94.3%. Under the method's assumptions, about 95% of intervals constructed this way across repeated studies would cover the underlying performance. It describes sampling uncertainty in the metric, not confidence in one image's label. Overlapping intervals alone do not prove equivalence, and this bootstrap does not capture every source of model-training or patient-dependence uncertainty.</p>
+<hr/>
+<h2 id="technical-guide-4-masks-stress-tests-and-failures">Technical guide 4: masks, stress tests and failures</h2>
+<h3 id="classification-and-localization-are-different-outputs">Classification and localization are different outputs</h3>
+<p>Classification assigns a label to an image. Localization selects pixels in the candidate mask. The model can classify an image correctly while the outlined bright region misses the manual tumor contour. Whole-brain and other feature groups can carry class information even when the local candidate is weak.</p>
+<p>Dice = 2 x overlap / (candidate area + reference area). As an invented example, a 40-pixel candidate overlapping 20 pixels of a 60-pixel reference gives 2 x 20 / (40 + 60) = 0.40. A Dice score of zero means no foreground overlap; one means identical foreground regions. The implementation requires a nonempty reference.</p>
+<p>Both masks must share the same coordinate grid. <code>to_original()</code> removes the processed mask's padding, reverses the resize with nearest-neighbor interpolation, and places it back into the saved crop box. The reference mask stays in its original coordinates. Comparing a cropped/resized candidate directly with the original reference would be invalid.</p>
+<p>The project's 30 fixed manual-reference pairs test the image-processing rule. They do not test the classifier's tumor/no-tumor decisions. Published annotation sources, shared source data and the unresolved team-drawn-mask requirement must remain explicit.</p>
+<h3 id="how-the-original-model-stress-test-works">How the original-model stress test works</h3>
+<p>Each transformed image runs through preprocessing, masks, feature extraction, and the same fitted classifier again. Its original class label remains the evaluation reference. The same 50 source slices are reused across conditions, with seeded randomness for reproducibility. Each condition starts from the original image; transformations are not stacked and models are not refitted.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Perturbation</th>
+<th scope="col">Why it can change the measurements</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gaussian noise</td>
+<td>Random intensity changes can alter thresholding, texture, and the selected bright region.</td>
+</tr>
+<tr>
+<td>Brightening or dimming</td>
+<td>Clipping, quantization, cropping, and head-mask thresholds can change. Later normalization does not guarantee invariance of the whole pipeline.</td>
+</tr>
+<tr>
+<td>Gaussian blur</td>
+<td>Smoothing changes boundaries, texture and small bright structures.</td>
+</tr>
+<tr>
+<td>Rotation in either direction</td>
+<td>Geometry, interpolation, borders, centroid position and symmetry measurements can change.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The original subset's accuracy falls from 78% to 56% at +10-degree rotation, a 22-percentage-point drop. This is a small synthetic sensitivity check, not evidence of robustness across scanners or clinical settings. It was not rerun with the final cleaned models. Trying one browser slice illustrates the transformation; it does not reproduce the aggregate experiment or necessarily the batch test's exact noise realization.</p>
+<h3 id="explain-a-failure-without-inventing-a-cause">Explain a failure without inventing a cause</h3>
+<p>The gallery selects wrong final labels, sorts them by descending model score, and displays the top ten. Nine selected cases are gate false negatives; one is subtype confusion. This is not a claim that nine-tenths of all test mistakes are gate misses.</p>
+<p>Record the failed decision first. Then inspect the candidate's location, relative area, contrast, and brain-mask coverage. Finally, describe a possible explanation as a hypothesis. A bright basal patch away from a visible lesion is useful evidence to discuss, but those measurements alone do not prove why the multidimensional classifier chose its label. The Dice reference cases are separate images and must not be treated as manual contours for the gallery.</p>
+<hr/>
+<h2 id="technical-guide-5-website-demo-and-code-map">Technical guide 5: website, demo and code map</h2>
+<h3 id="walk-through-the-local-website">Walk through the local website</h3>
+<p>Start at Study results: identify the final cleaned-feature table, read the selected threshold, then open the final per-class report. In each confusion matrix, read an actual-label row across to see its predicted labels. The subtype panel isolates true tumors; the end-to-end panel includes gate mistakes. Open the separate original-classification comparison before moving to original-model stress scores and the failure gallery.</p>
+<p>In Slice lab, select a held-out sample or upload a public/anonymized image. Keep the default settings for the first run. Show the original image, crop, resize/denoise, normalization, head mask, brain mask, candidate, mapped outline, and output. The candidate outline and final class label are separate outputs. The model-comparison panel shows each family's two-stage and direct predictions; its feature drawer exposes the measurements.</p>
+<p>Change one perturbation or normalization method at a time. The models remain fitted to their original training setup; changing image processing does not retrain them. Comparing two methods on one slice is a demonstration, not a replacement for the held-out or aggregate robustness evaluations. The original/outline slider, histogram, zoom and pixel probe help inspect how processing changes the image.</p>
+<h3 id="the-returned-score-is-tied-to-the-selected-route">The returned score is tied to the selected route</h3>
+<p>On a no-tumor route, score = 1 - P(tumor). On a tumor route, score = P(tumor) x P(selected subtype | tumor). A high score can accompany a wrong answer. It has not been calibrated as an end-to-end probability of correctness. This is separate from the confidence interval around a test metric.</p>
+<h3 id="find-these-functions-when-reading-the-code">Find these functions when reading the code</h3>
+<p>Use notebook headings and function names rather than absolute cell indices. The table is a navigation guide; the runtime and trained models are unchanged by this report update.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Location</th>
+<th scope="col">Functions or variables to find</th>
+<th scope="col">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Notebook, original pipeline</td>
+<td><code>process_image()</code>, <code>extract_features()</code>, <code>to_original()</code></td>
+<td>Images, masks, measurements and original-coordinate outline</td>
+</tr>
+<tr>
+<td>Notebook, original models</td>
+<td><code>cascade_predict()</code>, <code>final_gate</code>, <code>final_subtype</code>, <code>FEATURES</code></td>
+<td>Original 38-feature routing at 0.50</td>
+</tr>
+<tr>
+<td>Notebook, original demo</td>
+<td><code>predict(path)</code>, <code>show_steps(steps)</code></td>
+<td>Return label/score/intermediates, then display the steps</td>
+</tr>
+<tr>
+<td>Notebook, Section 7.2</td>
+<td><code>gate_final</code>, <code>subtype_final</code>, <code>direct_final</code>, <code>FEATS</code>, <code>predict_labels()</code></td>
+<td>Separate final 31-feature models and threshold comparison</td>
+</tr>
+<tr>
+<td>Notebook, Section 7.2</td>
+<td><code>boot_ci()</code>, <code>classification_report</code>, <code>ConfusionMatrixDisplay</code></td>
+<td>Metric uncertainty, per-class results and matrices</td>
+</tr>
+<tr>
+<td><code>site/worker.js</code></td>
+<td>Message handler calling <code>analyze()</code></td>
+<td>Run Python processing in a browser worker</td>
+</tr>
+<tr>
+<td><code>site/browser_runtime.py</code></td>
+<td><code>analyze()</code>, <code>apply_perturbation()</code>, <code>score_models()</code></td>
+<td>Process one image, score the original browser models, and return display data</td>
+</tr>
+<tr>
+<td><code>site/app.js</code></td>
+<td><code>runPipeline()</code>, <code>renderOutput()</code></td>
+<td>Connect controls to the worker and display labels, scores and features</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the final notebook, the standalone subtype row calls <code>subtype_final.predict()</code>, while cascade routing selects the largest <code>predict_proba()</code> output. Read the saved outputs for each path; do not reconstruct end-to-end performance by multiplying the two standalone stage percentages. The test populations and decision paths differ.</p>
+<p>The main report's live-demo snippet and limitations remain on page 6. The browser does not automatically switch to Section 7.2's final models when those notebook cells are executed. A matching cleaned-model browser export, final-model stress study and final-model failure gallery remain future work.</p></main></body></html>

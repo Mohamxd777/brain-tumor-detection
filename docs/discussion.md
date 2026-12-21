@@ -56,7 +56,7 @@ Open the notebook and the report during rehearsal. Each teammate should be able 
 
 ## Demo rehearsal
 
-Use [the evaluation notes](evaluation.md) and report pages 3–6 for Ezzat's presentation. The source notebook contains the original Section 6 experiment, a separate raw-feature retuning comparison in Section 7.1, and the final cleaned-feature study in Section 7.2.
+Use [the evaluation notes](evaluation.md) and report pages 3–6 for Ezzat's presentation. Read the plain-language technical guide on pages 7–11 first for model differences, validation, metrics, table interpretation, and the website/code map. The source notebook contains the original Section 6 experiment, a separate raw-feature retuning comparison in Section 7.1, and the final cleaned-feature study in Section 7.2.
 
 1. Present final Section 7.2 first: 1,998 training slices, 31 predictors from `features_v2.csv`, fingerprint-grouped five-fold CV (`StratifiedGroupKFold`, groups = `fp`), and a CV-selected 0.550 gate.
 2. State the held-out results: gate 92.0%, true-tumor subtype 75.6%, selected two-stage 75.3%, and direct SVM 75.8%. The 76.0% two-stage score uses the comparison threshold of 0.50.

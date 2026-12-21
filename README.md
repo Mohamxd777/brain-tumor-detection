@@ -131,7 +131,7 @@ This original experiment uses **2,000 training slices, 38 features, and a 0.50 g
 
 Candidate localization was weak on the 30 published reference masks, with mean Dice of **0.000** (max `0.005`) for glioma, **0.334** for meningioma, and **0.135** for pituitary (in the Dice examples, glioma ID 1841 and meningioma ID 287 miss the manual contour to the left and right, respectively). On the 50-slice robustness check, raw-feature two-stage SVM accuracy dropped from **78.0%** (original) to **72.0%** (`5×5` blur), **66.0%** (Gaussian noise or `-10°` rotation), **64.0%** (`+30%` brighter), **62.0%** (`-30%` dimmer), and **56.0%** (`+10°` rotation). In the top-10 highest-score failure gallery, **9 of 10** errors are gate false negatives and **1** is a subtype confusion (`meningioma → pituitary`, model score `99.6%`).
 
-[Read the six-page report](docs/report.pdf) · [Evaluation notes and report source](docs/evaluation.md) · [See the final confusion matrices](docs/images/confusion-matrices.png) · [How to interpret the original results](docs/methodology.md#cell-17--held-out-results)
+[Read the 11-page report](docs/report.pdf) · [Plain-language technical guide](docs/evaluation.md#technical-guide-1-understand-the-decisions) · [Evaluation notes and report source](docs/evaluation.md) · [See the final confusion matrices](docs/images/confusion-matrices.png)
 
 ## Project files
 
@@ -141,8 +141,8 @@ Candidate localization was weak on the 30 published reference masks, with mean D
 | [`features.csv`](features.csv) | Inspect the 2,600 raw labeled feature rows (38 features + `image`, `label`, `split`). |
 | [`features_v2.csv`](features_v2.csv) | Cleaned 2,598-row feature table (`1,998` train, `600` test, 31 features + `fp`, `location`, `split`). |
 | [`docs/methodology.md`](docs/methodology.md) | Follow the original pipeline walkthrough and the final Section 7.2 evaluation map; the current notebook has 48 code cells. |
-| [`docs/report.pdf`](docs/report.pdf) | Read the six-page report: shared methods on pages 1–2, final classification on page 3, original overlap/stress tests on page 4, original failures on page 5, and demo/limitations on page 6. |
-| [`docs/evaluation.md`](docs/evaluation.md) | Editable source for report pages 3–6, with the original and final experiments kept separate. Rebuild using `python scripts/build_evaluation_report.py`; see the script for dependencies. |
+| [`docs/report.pdf`](docs/report.pdf) | Read the 11-page report: shared methods (1–2), final classification (3), original overlap/stress tests (4), original failures (5), demo/limitations (6), and a plain-language technical guide with examples and a code map (7–11). |
+| [`docs/evaluation.md`](docs/evaluation.md) | Editable source for report pages 3–11, with separate original/final results and a progressive technical guide. Rebuild using `python scripts/build_evaluation_report.py`; see the script for dependencies. |
 | [`docs/report_sections_A4.md`](docs/report_sections_A4.md) | Updated Dataset & Features report sections (pages 1–2) reflecting `features_v2.csv`, location counts, and v2 ablation. |
 | [`docs/discussion.md`](docs/discussion.md) | Rehearse the demo and review 40 oral-discussion questions. |
 | [`docs/images/mri-pipeline.png`](docs/images/mri-pipeline.png) | Eight-stage visual walkthrough figure from `show_steps()`. |

@@ -99,17 +99,26 @@ def build_story(source: str):
                          for c in row.find_all(["th", "td"])] for row in rows]
                 n = len(data[0])
                 # First column holds labels; remaining columns are numeric except failure notes.
-                widths = {4: [0.43, .12, .19, .26],
+                widths = {2: [.34, .66],
+                          3: [.28, .34, .38],
+                          4: [0.43, .12, .19, .26],
                           5: [.40, .14, .14, .14, .18],
                           6: [.34, .06, .12, .12, .12, .24]}[n]
-                if "Observed candidate" in node.get_text():
+                header_text = rows[0].get_text(" ", strip=True)
+                if "Observed candidate" in header_text:
                     widths = [.14, .16, .09, .61]
-                elif "Original model" in node.get_text():
+                elif "Original model" in header_text:
                     widths = [.28, .18, .18, .18, .18]
-                elif "Mean Dice" in node.get_text():
+                elif "Mean Dice" in header_text:
                     widths = [.24, .11, .18, .18, .29]
-                elif "Input condition" in node.get_text():
+                elif "Input condition" in header_text:
                     widths = [.46, .10, .20, .24]
+                elif "Fitted decision rule" in header_text:
+                    widths = [.37, .63]
+                elif "Predicted no tumor" in header_text:
+                    widths = [.34, .33, .33]
+                elif "Location" in header_text and "Responsibility" in header_text:
+                    widths = [.22, .43, .35]
                 table = Table(data, colWidths=[WIDTH * x for x in widths], repeatRows=1, hAlign="LEFT")
                 table.setStyle(TableStyle([
                     ("BACKGROUND", (0, 0), (-1, 0), INK),
@@ -167,6 +176,12 @@ def main():
     writer.add_page(original.pages[1])
     for page in evaluation.pages:
         writer.add_page(page)
+    writer.add_outline_item(title="Dataset and image processing (original pipeline)", page_number=0)
+    writer.add_outline_item(title="Features and position (original pipeline)", page_number=1)
+    for index, section in enumerate(source.split("<!-- pagebreak -->")):
+        title = re.search(r"^# (.+)$", section, flags=re.M)
+        if title:
+            writer.add_outline_item(title=title.group(1), page_number=index + 2)
     writer.add_metadata({"/Title": "Brain Tumor Detection in MRI", "/Author": "CCS4505 Project 12 team; evaluation revision by Mohammad A. Ezzat"})
     merged = BytesIO()
     writer.write(merged)
@@ -179,7 +194,7 @@ def main():
     preview = ROOT / "site" / "assets" / "course-report.pdf"
     shutil.copyfile(target, preview)
     notes = BeautifulSoup(markdown.markdown(source.replace("<!-- pagebreak -->", "<hr>"),
-                                            extensions=["tables", "fenced_code"]), "html.parser")
+                                            extensions=["tables", "fenced_code", "toc"]), "html.parser")
     for h in notes.find_all("h2"):
         h.name = "h3"
     for h in notes.find_all("h1"):

@@ -397,8 +397,8 @@ The models are fitted into the session's memory. A fresh runtime needs the train
 | [`brain_tumor_template.ipynb`](../brain_tumor_template.ipynb) | The executable project, narrative, and saved Colab outputs. The `.ipynb` is stored as JSON containing cells and results. Open it in Colab to read the Python and plots together. |
 | [`features.csv`](../features.csv) | The export from cell 17. One labeled image per row, plus 38 measurements and split membership. |
 | [`README.md`](../README.md) | Project overview, Colab instructions, pipeline, and headline results. |
-| [`docs/report.pdf`](report.pdf) | Six pages: original shared methods (1–2), final classification (3), original Dice/stress tests (4), original failures (5), and demo/limitations (6). |
-| [`docs/evaluation.md`](evaluation.md) | Editable evaluation report source, including separate original and final results. `scripts/build_evaluation_report.py` preserves pages 1–2 and rebuilds pages 3–6. |
+| [`docs/report.pdf`](report.pdf) | Eleven pages: original shared methods (1–2), final classification (3), original Dice/stress tests (4), original failures (5), demo/limitations (6), and a plain-language technical guide with worked examples and code navigation (7–11). |
+| [`docs/evaluation.md`](evaluation.md) | Editable evaluation report source, including separate original/final results and the technical guide. `scripts/build_evaluation_report.py` preserves pages 1–2 and rebuilds pages 3–11. |
 | [`docs/discussion.md`](discussion.md) | 40 review questions and a rehearsal checklist. |
 | `docs/methodology.md` | This guide. Use the cell headings to match the explanations to the notebook. |
 | [`docs/images/mri-pipeline.png`](images/mri-pipeline.png), [`docs/images/confusion-matrices.png`](images/confusion-matrices.png) | Saved original pipeline figure and final Section 7.2 confusion matrices, respectively. The original Section 6 matrix remains embedded in the notebook. |
