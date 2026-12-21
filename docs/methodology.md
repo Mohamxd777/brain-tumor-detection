@@ -2,7 +2,17 @@
 
 [Project README](../README.md) · [Colab notebook](../brain_tumor_template.ipynb) · [Report](report.pdf) · [Discussion questions](discussion.md)
 
-This guide follows the **22 executable cells**, numbered in run order. Each section gives the snippet or function to look for, the data it receives, what it does, and how to interpret its output. Search for the function name in Colab to jump to the code. The notebook also contains Markdown cells and saved plots.
+The current notebook has **48 executable cells**. The "Cell 1–22" headings below are retained as legacy labels for the original pipeline walkthrough, not absolute cell positions in the expanded notebook. Search by function name or notebook section heading. The final cleaned-feature evaluation is documented separately below and in [the evaluation notes](evaluation.md).
+
+## Evaluation experiment map
+
+| Run | Training input | Validation and gate | What it supports |
+| --- | --- | --- | --- |
+| Original, Section 6 | `features.csv`: 2,000 slices, 38 features | Stratified five-fold tuning; gate 0.50 | Original classification, `predict()`, saved top-10 failures, and 50-slice stress tests |
+| Raw-feature retuning, Section 7.1 | `features.csv`: 2,000 slices, 38 features | Separate search; selected gate 0.425 | Intermediate raw-feature comparison, not the original run or final study |
+| Final, Section 7.2 | `features_v2.csv`: 1,998 slices, 31 predictors | `StratifiedGroupKFold`, groups = `fp`; selected gate 0.550 | Final held-out table, bootstrap intervals, and current documentation/website confusion matrices |
+
+All classification runs use the 600 held-out slices. Dice evaluates the fixed image-processing candidate on 30 published reference pairs; it is not a classification score. No new training or final-model robustness evaluation is implied by this documentation revision.
 
 - [Data loading and preprocessing, cells 1–7](#cell-1--setup-and-configuration)
 - [Brain mask and candidate, cells 8–9](#cell-8--brain-mask-candidate-and-overlay)
@@ -10,6 +20,7 @@ This guide follows the **22 executable cells**, numbered in run order. Each sect
 - [Training and experiment design, cells 13–16](#cell-13--inputs-folds-and-model-choices)
 - [Test results and demo, cells 17–20](#cell-17--held-out-results)
 - [Published masks and Dice, cells 21–22](#cell-21--published-reference-pairs)
+- [Final cleaned-feature study, Section 7.2](#final-cleaned-feature-study-section-72)
 - [Feature dictionary](#feature-dictionary) · [Runtime files](#runtime-files) · [Repository files](#repository-files)
 
 ## The three questions this project answers
@@ -218,11 +229,13 @@ Outputs are `ablation.csv` and `importance.png`.
 
 ## Cell 17 — Held-out results
 
+**Original experiment, Section 6:** the metrics and output filenames described in this subsection use 38 raw features and a 0.50 gate. For the final cleaned-feature results and the current published matrix image, see [Section 7.2 below](#final-cleaned-feature-study-section-72).
+
 Find `add_result(family, task, actual, predicted)` in this cell.
 
 The cell prepares the test features using the same mask logic, asserts finiteness, and appends the training and test rows into `features.csv`. Each main family gets four scores. The shortcut experiment fits on its separate training columns and predicts on the held-out columns. The binary majority baseline predicts tumor for every row because 75% of the training rows are tumor slices.
 
-![Three saved confusion matrices showing the binary gate, true-tumor subtype predictions, and all four cascade classes](images/confusion-matrices.png)
+The original three-panel plot remains embedded in notebook Section 6. The shared file `images/confusion-matrices.png` has been updated to the final Section 7.2 run, so it must not be used to illustrate the original counts in the following table.
 
 | Panel | Rows tested | How to read it |
 | --- | ---: | --- |
@@ -244,6 +257,8 @@ The selected two-stage SVM made **551 / 600** correct binary decisions and **443
 
 Find `read_demo_slice(path)`, `predict(path)` in this cell.
 
+**Original-model demo:** `predict()` uses `final_gate`, `final_subtype`, and `FEATURES` (38 predictors, gate 0.50). Section 7.2's `gate_final`, `subtype_final`, and `FEATS` are different variables. Running the final study does not replace this demo's fitted models. The browser bundle also contains 38-feature models fitted on 2,000 training slices, not the final 31-feature models.
+
 `read_demo_slice()` opens a grayscale or color-encoded file in grayscale. If OpenCV returns 8-bit values, it keeps them. Otherwise it scales by `255 / max(1, observed max)`, rounds, clips, and converts to `uint8`. This allows 16-bit reference PNGs and user images to use the same processing path. `predict()` rejects unreadable files, flat images, and images with fewer than two rows or columns.
 
 ```python
@@ -258,11 +273,15 @@ In the saved demo, `Testing/glioma/Te-gl_348.jpg` produced the label `glioma` wi
 
 ## Cell 19 — Failure gallery
 
+**Original-model evidence:** this is the Section 6 SVM gallery, not a new error analysis of the Section 7.2 models. Nine of its ten selected errors are tumor slices rejected as `notumor`; the other is `meningioma → pituitary` with a 99.6% model score. This selected top-10 count is not the proportion of gate errors across all mistakes. [The full gallery and per-case discussion](evaluation.md#original-experiment-failure-gallery) retain that scope.
+
 `np.flatnonzero(predicted != y_test)` first locates every wrong final label. The code sorts those indices by decreasing model score, takes ten, and redraws the original and candidate outline for each. Each case records the actual and predicted labels, whether the error came from the gate or subtype, and measurements such as area fraction, ring contrast, and brain-to-head ratio.
 
 In the saved gallery, `Testing/meningioma/Te-me_169.jpg` passed the gate and was labeled pituitary. `Testing/glioma/Te-gl_103.jpg` was routed to no tumor even though a candidate was drawn. Those examples identify the decision step to inspect. The measurements leave the cause of the classification error open. Outputs are `failures.csv` and `failure_gallery.png`.
 
 ## Cell 20 — Image perturbations
+
+**Original-model evidence:** all saved scores in `robustness.csv` use the original 38-feature two-stage SVM and 0.50 gate. They were not rerun with the final cleaned-feature models.
 
 Find `rotate(gray, degrees)` and the `transforms` dictionary in this cell.
 
@@ -290,7 +309,31 @@ Dice = 2 × overlapping foreground pixels / (candidate foreground pixels + refer
 
 If a 40-pixel candidate overlaps 20 pixels of a 60-pixel reference, Dice is 0.40. An empty candidate against a nonempty reference scores zero. Identical foreground masks score one. The saved mean Dice from 10 slices per type was approximately 0.0005 for glioma, 0.334 for meningioma, and 0.135 for pituitary. In the saved figure, the yellow candidate on glioma case 1841 lies left of the green manual contour. The two outlines do not overlap.
 
-The cell writes the per-slice results, class summary, and a three-image overlay figure. The reference source shares material with the classification release, so these overlap numbers describe the fixed evaluation pairs.
+The cell writes the per-slice results, class summary, and a three-image overlay figure. The reference source shares material with the classification release, so these overlap numbers describe the fixed evaluation pairs. The course's team-drawn-mask requirement is not automatically satisfied by using published manual annotations; instructor acceptance remains unconfirmed.
+
+## Final cleaned-feature study (Section 7.2)
+
+Find the notebook heading **7.2 Results on the engineered features (`features_v2.csv`)**, followed by B0–B6. Use headings and function names rather than absolute cell indices, which change as cells are inserted.
+
+The setup reads 1,998 training rows and 600 test rows, selects 31 numeric predictors, and excludes `image`, `label`, `split`, `fp`, and the nonnumeric `location` label from predictors. The four numeric location indicators remain predictors. `fp` is passed as a group label to `StratifiedGroupKFold(5, shuffle=True, random_state=42)`. It is not a patient identifier.
+
+`GridSearchCV` compares Random Forest and SVM independently for the gate, true-tumor subtype, and direct four-class tasks using balanced accuracy. The saved choices are SVM for all three. The gate threshold is selected on training-fold predictions as 0.550. The scaler is inside the fitted model pipeline. Cleaning medians were computed from the full training split before this downstream CV, not refitted within each fold; no test medians are used. Fully fold-isolated imputation and nested selection are future validation improvements.
+
+| Final held-out evaluation | n | Accuracy | Balanced acc | Macro F1 | 95% CI (bal. acc) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Stage 1 gate, t = 0.550 | 600 | 92.0% | 92.0% | 89.9% | 89.4%–94.3% |
+| Stage 2, true tumors | 450 | 75.6% | 75.6% | 75.4% | 71.7%–79.3% |
+| Two-stage, t = 0.50 comparison | 600 | 76.0% | 76.0% | 75.6% | 72.6%–79.3% |
+| **Two-stage, t = 0.550 selected** | **600** | **75.3%** | **75.3%** | **74.9%** | **72.0%–78.4%** |
+| Direct four-class SVM | 600 | 75.8% | 75.8% | 75.5% | 72.4%–78.9% |
+
+![Final Section 7.2 confusion matrices at selected threshold 0.550](images/confusion-matrices.png)
+
+The final gate correctly routes 414/450 tumor slices and rejects 138/150 no-tumor slices: 552/600 correct. The selected cascade gets 452/600 final labels correct; the 0.50 comparison gets 456/600; the direct SVM gets 455/600. Stage 2 is evaluated independently on all 450 true tumors. Confidence intervals use 1,000 bootstrap resamples of fixed predictions. Overlapping intervals alone do not establish equivalence or replace a paired comparison.
+
+The original size/crop/brightness diagnostic gets 452/600 correct on the same test split, matching the selected final cascade. It is a shortcut diagnostic, not another 31-feature model. The final position ablation is a training-CV result: pituitary recall 70.0% to 75.2%, F1 70.4% to 75.8%, and overall balanced accuracy 76.6% to 79.3%. Keep these values separate from the older Random Forest ablations above.
+
+Section 7 writes `test_results_B.csv` in the current working directory. Section 7.2 reuses that filename after Section 7.1, so a full sequential run leaves the final cleaned-feature results there. The original `WORK/test_results.csv`, `WORK/robustness.csv`, and `WORK/failures.csv` retain their original experiment meanings. The complete final per-class report, original tables, figures, demo script, and limitations are in [the evaluation notes](evaluation.md) and [report pages 3–6](report.pdf).
 
 ## Feature dictionary
 
@@ -354,10 +397,11 @@ The models are fitted into the session's memory. A fresh runtime needs the train
 | [`brain_tumor_template.ipynb`](../brain_tumor_template.ipynb) | The executable project, narrative, and saved Colab outputs. The `.ipynb` is stored as JSON containing cells and results. Open it in Colab to read the Python and plots together. |
 | [`features.csv`](../features.csv) | The export from cell 17. One labeled image per row, plus 38 measurements and split membership. |
 | [`README.md`](../README.md) | Project overview, Colab instructions, pipeline, and headline results. |
-| [`docs/report.pdf`](report.pdf) | The five-page submission report, including methods, results, candidate overlap, robustness and failure cases. |
+| [`docs/report.pdf`](report.pdf) | Six pages: original shared methods (1–2), final classification (3), original Dice/stress tests (4), original failures (5), and demo/limitations (6). |
+| [`docs/evaluation.md`](evaluation.md) | Editable evaluation report source, including separate original and final results. `scripts/build_evaluation_report.py` preserves pages 1–2 and rebuilds pages 3–6. |
 | [`docs/discussion.md`](discussion.md) | 40 review questions and a rehearsal checklist. |
 | `docs/methodology.md` | This guide. Use the cell headings to match the explanations to the notebook. |
-| [`docs/images/mri-pipeline.png`](images/mri-pipeline.png), [`docs/images/confusion-matrices.png`](images/confusion-matrices.png) | Copies of actual saved notebook figures from cells 8 and 17 for the Markdown documentation. |
+| [`docs/images/mri-pipeline.png`](images/mri-pipeline.png), [`docs/images/confusion-matrices.png`](images/confusion-matrices.png) | Saved original pipeline figure and final Section 7.2 confusion matrices, respectively. The original Section 6 matrix remains embedded in the notebook. |
 | [`.gitignore`](../.gitignore) | Excludes the local runtime output directory, the Colab export copy, and root notebook checkpoints from ordinary Git staging. |
 | [`.gitattributes`](../.gitattributes) | Declares `docs/report.pdf` binary so Git preserves the bytes and avoids a text diff. |
 

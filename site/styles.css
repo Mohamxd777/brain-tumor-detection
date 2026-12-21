@@ -244,6 +244,22 @@ select { width: 100%; border-radius: 6px; border: 1px solid #3b4354; background:
 .failure-details { margin-top: .8rem; padding: .8rem; }
 .failure-details summary { cursor: pointer; color: var(--accent); font-size: .87rem; font-weight: 700; }
 .failure-details[open] summary { margin-bottom: .8rem; }
+.experiment-boundary { margin-bottom: 1.5rem; }
+.experiment-boundary h3 { font-size: 1.1rem; margin-bottom: .65rem; }
+.experiment-boundary > .text-link + .text-link { margin-left: 1rem; }
+.evidence-detail-note { margin: .75rem 0; font-size: .84rem; }
+#failure-gallery table { min-width: 760px; }
+#failure-gallery td:last-child { min-width: 240px; }
+.evaluation-notes { padding: 2rem 0 4rem; }
+.evaluation-notes h1 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 1rem; }
+.evaluation-notes h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 2rem 0 1rem; }
+.evaluation-notes h3 { font-size: 1.15rem; margin: 1.2rem 0 .6rem; }
+.evaluation-notes p, .evaluation-notes ul, .evaluation-notes ol { margin: .8rem 0; }
+.evaluation-notes li { color: var(--muted); margin-bottom: .5rem; }
+.evaluation-notes img { margin: 1rem 0; }
+.evaluation-notes pre { overflow-x: auto; padding: 1rem; background: var(--panel); border-radius: 7px; }
+.evaluation-notes a { color: var(--accent); text-decoration: underline; }
+.evaluation-notes hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 
 .footer { margin-top: 4rem; border-top: 1px solid var(--line); }
 .footer-content { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.35rem 0; }

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Evaluation notes | MRI Slice Lab</title><link rel="stylesheet" href="styles.css"></head><body><header class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html#results">MRI Slice Lab</a><nav aria-label="Evaluation navigation"><a href="index.html#results">Back to results</a><a class="nav-cta" href="assets/course-report.pdf">Read report PDF</a></nav></div></header><main class="wrap evaluation-notes"><h1>Evaluation notes</h1><p>Original and final experiments, with the saved evidence for Ezzat's presentation.</p><h2>Final held-out classification</h2>
+<p><strong>Experiment boundary.</strong> Pages 1-2 describe the original image-processing and 38-feature pipeline. The final study below uses its cleaned copy, <code>features_v2.csv</code>: <strong>1,998 training slices, 31 predictors, and 600 held-out test slices</strong>. The original results, stress tests, and failure gallery are retained on the following pages under their own labels. No models were retrained for this report revision.</p>
+<h3>Final study: Section 7.2, cleaned features</h3>
+<p>Random Forest and RBF SVM were compared using fingerprint-grouped five-fold training cross-validation (<code>StratifiedGroupKFold</code>, groups = <code>fp</code>). Tuned SVM was selected for the gate, subtype, and direct tasks. The two-stage gate threshold <strong>0.550</strong> was chosen using training-fold predictions; the 0.50 row is a comparison, not a replacement selected after seeing test results.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Final evaluation</th>
+<th scope="col" style="text-align: right;">n</th>
+<th scope="col" style="text-align: right;">Accuracy</th>
+<th scope="col" style="text-align: right;">Bal. acc</th>
+<th scope="col" style="text-align: right;">Macro F1</th>
+<th scope="col">95% CI, bal. acc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stage 1: gate, t = 0.550</td>
+<td style="text-align: right;">600</td>
+<td style="text-align: right;">92.0%</td>
+<td style="text-align: right;">92.0%</td>
+<td style="text-align: right;">89.9%</td>
+<td>89.4-94.3%</td>
+</tr>
+<tr>
+<td>Stage 2: true tumor subtypes</td>
+<td style="text-align: right;">450</td>
+<td style="text-align: right;">75.6%</td>
+<td style="text-align: right;">75.6%</td>
+<td style="text-align: right;">75.4%</td>
+<td>71.7-79.3%</td>
+</tr>
+<tr>
+<td>Two-stage, t = 0.50 comparison</td>
+<td style="text-align: right;">600</td>
+<td style="text-align: right;">76.0%</td>
+<td style="text-align: right;">76.0%</td>
+<td style="text-align: right;">75.6%</td>
+<td>72.6-79.3%</td>
+</tr>
+<tr>
+<td><strong>Two-stage, t = 0.550 selected</strong></td>
+<td style="text-align: right;"><strong>600</strong></td>
+<td style="text-align: right;"><strong>75.3%</strong></td>
+<td style="text-align: right;"><strong>75.3%</strong></td>
+<td style="text-align: right;"><strong>74.9%</strong></td>
+<td><strong>72.0-78.4%</strong></td>
+</tr>
+<tr>
+<td>Direct four-class SVM</td>
+<td style="text-align: right;">600</td>
+<td style="text-align: right;">75.8%</td>
+<td style="text-align: right;">75.8%</td>
+<td style="text-align: right;">75.5%</td>
+<td>72.4-78.9%</td>
+</tr>
+<tr>
+<td>Size/crop/brightness diagnostic</td>
+<td style="text-align: right;">600</td>
+<td style="text-align: right;">75.3%</td>
+<td style="text-align: right;">75.3%</td>
+<td style="text-align: right;">74.4%</td>
+<td>Not estimated</td>
+</tr>
+</tbody>
+</table></div>
+<p>Stage 2 receives all 450 true tumor slices, independently of the gate. End-to-end evaluation includes gate mistakes on all 600 slices (150 per class). Confidence intervals use 1,000 bootstrap resamples of saved predictions; overlapping intervals alone are not a paired significance test.</p>
+<p><img alt="Final Section 7.2 matrices: gate, true-tumor subtypes, and end-to-end at threshold 0.550." loading="lazy" src="assets/confusion-matrices.png"/></p>
+<p>Figure 4. Final cleaned-feature confusion matrices. Rows are true labels; columns are predictions. The gate correctly routes 414/450 tumors and rejects 138/150 no-tumor slices. The selected cascade gets 452/600 final labels correct.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Final end-to-end class, t = 0.550</th>
+<th scope="col" style="text-align: right;">Precision</th>
+<th scope="col" style="text-align: right;">Recall</th>
+<th scope="col" style="text-align: right;">F1</th>
+<th scope="col" style="text-align: right;">Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>glioma</td>
+<td style="text-align: right;">76.9%</td>
+<td style="text-align: right;">62.0%</td>
+<td style="text-align: right;">68.6%</td>
+<td style="text-align: right;">150</td>
+</tr>
+<tr>
+<td>meningioma</td>
+<td style="text-align: right;">71.0%</td>
+<td style="text-align: right;">65.3%</td>
+<td style="text-align: right;">68.1%</td>
+<td style="text-align: right;">150</td>
+</tr>
+<tr>
+<td>pituitary</td>
+<td style="text-align: right;">73.7%</td>
+<td style="text-align: right;">82.0%</td>
+<td style="text-align: right;">77.6%</td>
+<td style="text-align: right;">150</td>
+</tr>
+<tr>
+<td>notumor</td>
+<td style="text-align: right;">79.3%</td>
+<td style="text-align: right;">92.0%</td>
+<td style="text-align: right;">85.2%</td>
+<td style="text-align: right;">150</td>
+</tr>
+</tbody>
+</table></div>
+<p>The direct SVM gets 455/600 labels correct. The diagnostic baseline matches the selected cascade's 75.3%, so dataset-level cues remain a concern. Final grouped-CV position ablation raises pituitary recall from 70.0% to 75.2% and F1 from 70.4% to 75.8% (overall balanced accuracy 76.6% to 79.3%); these are training-CV results, not held-out improvements.</p>
+<hr/>
+<h2>Original experiment: classification, Dice and stress tests</h2>
+<p><strong>Original run (Section 6).</strong> <code>features.csv</code>, 2,000 training slices, 38 features, stratified five-fold tuning, and a 0.50 gate. These are original-model results; Section 7.1 is a separate raw-feature retuning comparison, and Section 7.2 is the final cleaned-feature study.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Original model: accuracy</th>
+<th scope="col" style="text-align: right;">Gate, n = 600</th>
+<th scope="col" style="text-align: right;">Subtype, n = 450</th>
+<th scope="col" style="text-align: right;">Two-stage, n = 600</th>
+<th scope="col" style="text-align: right;">Direct, n = 600</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Random Forest</td>
+<td style="text-align: right;">90.0%</td>
+<td style="text-align: right;">71.8%</td>
+<td style="text-align: right;">71.3%</td>
+<td style="text-align: right;">72.5%</td>
+</tr>
+<tr>
+<td>RBF SVM</td>
+<td style="text-align: right;">91.8%</td>
+<td style="text-align: right;">72.9%</td>
+<td style="text-align: right;">73.8%</td>
+<td style="text-align: right;">74.7%</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Candidate overlap on 30 published manual masks</h3>
+<p>Dice = 2 x intersection / (candidate area + reference area), computed on the original pixel grid. Ten fixed pairs per tumor class use Jun Cheng's published manual masks via Srushrey's PNG conversion. Each 16-bit image is scaled to 8 bits before processing. These are not team-drawn annotations; instructor acceptance of that substitution is still unconfirmed.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Tumor type</th>
+<th scope="col" style="text-align: right;">Masks</th>
+<th scope="col" style="text-align: right;">Mean Dice</th>
+<th scope="col" style="text-align: right;">Median</th>
+<th scope="col">Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>glioma</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td>0.000-0.005</td>
+</tr>
+<tr>
+<td>meningioma</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0.334</td>
+<td style="text-align: right;">0.366</td>
+<td>0.000-0.827</td>
+</tr>
+<tr>
+<td>pituitary</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0.135</td>
+<td style="text-align: right;">0.000</td>
+<td>0.000-0.680</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Published manual reference in green and generated candidate in yellow." loading="lazy" src="assets/dice-examples.png"/></p>
+<p>Figure 5. All three examples have zero overlap; these are not class averages. The glioma mean rounds to 0.000, with maximum 0.005. Shared source material with the classification release prevents an independent-generalization claim.</p>
+<h3>Same 50 held-out slices, original two-stage SVM</h3>
+<p>Each condition starts from the original slice and reruns the full image pipeline. The fitted models are reused; perturbations are not stacked. The subset has slightly unequal class counts.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Input condition</th>
+<th scope="col" style="text-align: right;">n</th>
+<th scope="col" style="text-align: right;">Accuracy</th>
+<th scope="col" style="text-align: right;">Balanced accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">78.0%</td>
+<td style="text-align: right;">78.5%</td>
+</tr>
+<tr>
+<td>Gaussian noise, sigma = 12</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">66.0%</td>
+<td style="text-align: right;">67.0%</td>
+</tr>
+<tr>
+<td>30% dimmer</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">62.0%</td>
+<td style="text-align: right;">62.8%</td>
+</tr>
+<tr>
+<td>30% brighter</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">64.0%</td>
+<td style="text-align: right;">63.6%</td>
+</tr>
+<tr>
+<td>Gaussian blur, 5 x 5</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">72.0%</td>
+<td style="text-align: right;">71.7%</td>
+</tr>
+<tr>
+<td>Rotate -10 degrees</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">66.0%</td>
+<td style="text-align: right;">65.6%</td>
+</tr>
+<tr>
+<td>Rotate +10 degrees</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">56.0%</td>
+<td style="text-align: right;">56.3%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The largest accuracy drop is 22 percentage points under +10-degree rotation. These small synthetic checks do not establish robustness across scanners or hospitals, and were not rerun on the final 31-feature models.</p>
+<hr/>
+<h2>Original experiment: failure gallery</h2>
+<p>The ten highest-score incorrect predictions from the original 38-feature two-stage SVM contain <strong>nine gate false negatives and one subtype error</strong>. They are selected examples, not the distribution of every test error. The most confident error is meningioma predicted as pituitary, with a model score of 99.6%.</p>
+<p><img alt="Ten original-model failures with generated candidate outlines." loading="lazy" src="assets/failure-gallery.png"/></p>
+<p>Figure 6. Read left to right, top row then bottom row. Captions show true label, prediction, candidate location, and rounded model score. Image IDs below refer to the Kaggle Testing folders; G = glioma, M = meningioma, P = pituitary, N = no tumor.</p>
+<div aria-label="Evaluation evidence table" class="results-card evidence-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Image ID</th>
+<th scope="col">True &gt; predicted</th>
+<th scope="col" style="text-align: right;">Score</th>
+<th scope="col">Observed candidate / discussion point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Te-me_169</td>
+<td>M &gt; P</td>
+<td style="text-align: right;">99.6%</td>
+<td>Subtype error; edge candidate, 1.4% of brain. A bright edge region does not establish subtype.</td>
+</tr>
+<tr>
+<td>Te-gl_103</td>
+<td>G &gt; N</td>
+<td style="text-align: right;">98.5%</td>
+<td>Gate miss; base candidate, 0.8%. Inspect whether a small basal patch diverts measurements from the visible lesion.</td>
+</tr>
+<tr>
+<td>Te-gl_15</td>
+<td>G &gt; N</td>
+<td style="text-align: right;">95.9%</td>
+<td>Gate miss; edge candidate, 2.4%. The outline captures a compact bright patch rather than the whole visible mass.</td>
+</tr>
+<tr>
+<td>Te-gl_170</td>
+<td>G &gt; N</td>
+<td style="text-align: right;">95.8%</td>
+<td>Gate miss; base candidate, 0.5%. The selected low patch is small relative to the visible abnormal region.</td>
+</tr>
+<tr>
+<td>Te-me_288</td>
+<td>M &gt; N</td>
+<td style="text-align: right;">95.5%</td>
+<td>Gate miss; base candidate, 0.7%. Inspect the selected basal tissue against the visible upper lesion.</td>
+</tr>
+<tr>
+<td>Te-me_86</td>
+<td>M &gt; N</td>
+<td style="text-align: right;">94.8%</td>
+<td>Gate miss; base candidate, 0.4%, brain/head ratio 0.32. Inspect both mask coverage and candidate placement.</td>
+</tr>
+<tr>
+<td>Te-me_19</td>
+<td>M &gt; N</td>
+<td style="text-align: right;">94.4%</td>
+<td>Gate miss; base candidate, 2.6%. The bright lower region can dominate the selected component.</td>
+</tr>
+<tr>
+<td>Te-me_274</td>
+<td>M &gt; N</td>
+<td style="text-align: right;">94.4%</td>
+<td>Gate miss despite an edge candidate covering 2.9% and ring contrast +0.47. Bright contrast alone is insufficient.</td>
+</tr>
+<tr>
+<td>Te-pi_259</td>
+<td>P &gt; N</td>
+<td style="text-align: right;">94.3%</td>
+<td>Gate miss despite a center candidate, 0.7%, with ring contrast +0.53. Inspect the full feature vector.</td>
+</tr>
+<tr>
+<td>Te-me_234</td>
+<td>M &gt; N</td>
+<td style="text-align: right;">94.0%</td>
+<td>Gate miss; base candidate, 2.6%, ring contrast +0.39. Compare selected tissue with the upper abnormal region.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The failed stage and measurements are recorded outputs. The visual interpretations are inspection hypotheses, not proven causes or reference-mask measurements. Correct classification and correct localization are separate questions; no manual contour is supplied for these ten gallery slices.</p>
+<hr/>
+<h2>Live demo, limitations and future work</h2>
+<h3>Show the original-model demo honestly</h3>
+<p>The notebook's <code>predict()</code> and MRI Slice Lab use the original 38-feature models, 2,000 training slices, and a 0.50 gate. Running Section 7.2 does not upgrade <code>predict()</code> to the final 31-feature models or its selected 0.550 threshold.</p>
+<p>Run the notebook through fitting the original models, upload a public or anonymized image, and use its path:</p>
+<pre><code class="language-python">label, score, steps = predict("/content/example.jpg")
+print(f"{label} (model score {score:.1%})")
+show_steps(steps)
+</code></pre>
+<ol>
+<li>Show the final study table first, identifying its 0.550 threshold and 31 features.</li>
+<li>Switch to the original-model demo, select a held-out slice, and show its original image, masks, candidate outline, label, and model score.</li>
+<li>Apply one perturbation, starting from the original image. Compare the changed outline and prediction; a single slice does not reproduce the 50-slice aggregate.</li>
+<li>Explain one gate miss and the subtype error from the saved gallery. The browser's three tricky-case presets are different examples.</li>
+</ol>
+<p>On the no-tumor route, score = 1 - P(tumor); on a tumor route, score = P(tumor) x P(subtype | tumor). It is a fitted route score, not a calibrated probability that the end-to-end label is correct. Rehearse grayscale, color, unfamiliar sizes, and invalid inputs in a fresh runtime before presenting; this document revision does not claim those rehearsals were performed.</p>
+<h3>Limitations</h3>
+<ul>
+<li>Patient IDs are absent. Fingerprint screening and grouped CV do not establish a patient-independent split.</li>
+<li>The size/crop/brightness diagnostic reaches 75.3%, matching the selected final cascade. Dataset shortcuts may account for part of the performance.</li>
+<li>Candidate overlap is weak, and position measurements mix axial, coronal, and sagittal views. A bright outline is not a confirmed tumor boundary.</li>
+<li>Thirty reference pairs and 50 perturbed slices are small checks. The published reference masks share source material with the classification release and do not establish external classifier generalization.</li>
+<li>Cleaning medians are fitted on the training split before downstream CV. Scaling is fitted within folds, but a fully fold-isolated imputation and nested model-selection study would strengthen the CV evidence. No test medians are used.</li>
+<li>Bootstrap intervals describe uncertainty for fixed saved predictions. Their overlap does not establish equivalence between classifiers.</li>
+<li>The masks are credited published annotations, not team drawings. Whether they satisfy the course plan remains unresolved. This is an educational project, not a clinical diagnostic system.</li>
+</ul>
+<h3>Future work</h3>
+<p>Evaluate an independent patient-identified dataset and report results by orientation and acquisition source. Improve classical candidate selection and assess it on more annotated slices. Repeat stress tests and regenerate a failure gallery using the final cleaned models, then verify a matching browser export. Fit score calibration using training/validation data and reserve test data for final evaluation.</p>
+<h3>Evidence and sources</h3>
+<p>All metrics and figures are saved notebook outputs (original Section 6; final Section 7.2). No new experiment is claimed. The 75.3% diagnostic is the original shortcut baseline on the same held-out split.</p>
+<p>Data: <a href="https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset">Nickparvar Brain Tumor MRI Dataset</a>. Manual annotations: <a href="https://doi.org/10.6084/m9.figshare.1512427">Jun Cheng, Figshare</a>, via <a href="https://huggingface.co/datasets/Srushrey/Figshare_Brain_Tumor">Srushrey PNG conversion</a>. See the original releases for licensing and attribution.</p></main></body></html>

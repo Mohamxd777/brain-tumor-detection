@@ -41,19 +41,38 @@ Open the notebook and the report during rehearsal. Each teammate should be able 
 
 ## Models and evaluation
 
-29. **What does the gate control?** It sends slices with an estimated tumor probability of at least 0.5 to the subtype model and assigns the rest to no tumor.
+29. **What does the gate control?** It routes slices to the subtype model. The original demo uses 0.50; the final Section 7.2 study uses 0.550 selected on training-fold predictions. Slices below the relevant threshold are labeled no tumor.
 30. **What data trains the subtype model?** Only slices whose training label is a tumor subtype.
 31. **What does the direct comparison test?** Whether predicting all four labels with one classifier improves the final result on the same held-out data.
 32. **Why standardize inside the pipeline?** Each training fold estimates its own feature scales. SVM distances depend on those scales.
-33. **How is the model family chosen?** Two-stage balanced accuracy on training-fold predictions selects the demo family. Those predictions reuse the tuned settings, so the held-out score is the better estimate of performance on unseen slices.
+33. **How is the model family chosen?** The original demo selects its family using two-stage balanced accuracy on training-fold predictions. Section 7.2 separately compares tuned models for each task and selects SVM for all three. Reusing tuned settings can make CV estimates optimistic; keep the held-out scores separate.
 34. **What is balanced accuracy?** The mean recall across classes, giving every class equal weight.
 35. **Why report both subtype and end-to-end matrices?** The former examines subtype errors among true tumor slices. The latter includes gate misses and false positives.
 36. **What does the shortcut baseline see?** Original width and height, crop fraction, and simple global intensity statistics.
 37. **Why use permutation importance?** Shuffling a feature in a held-out training fold measures how the fitted model's score responds to disturbing that feature.
-38. **What does the robustness test control?** Every perturbation is applied to the same 50 held-out slices using the already fitted models.
+38. **What does the robustness test control?** Every perturbation starts from the same 50 held-out slices, using the already fitted original 38-feature two-stage SVM and 0.50 gate. The conditions are not stacked, and these are not stress scores for the final 31-feature model.
 39. **What does the displayed score represent?** The fitted score for the chosen gate outcome, multiplied by the conditional subtype probability on a tumor route.
 40. **How would we improve generalization evidence?** Evaluate on an independent source with patient-level split information and compare performance across orientations.
 
 ## Demo rehearsal
 
-Run all cells in a fresh runtime, upload a grayscale image and a color-encoded slice, and call `predict(path)` followed by `show_steps(steps)`. Practice explaining one gate error, one subtype error, one Dice example, and the shortcut baseline. Confirm the submission date and whether the instructor accepts the published manual masks for Dice.
+Use [the evaluation notes](evaluation.md) and report pages 3–6 for Ezzat's presentation. The source notebook contains the original Section 6 experiment, a separate raw-feature retuning comparison in Section 7.1, and the final cleaned-feature study in Section 7.2.
+
+1. Present final Section 7.2 first: 1,998 training slices, 31 predictors from `features_v2.csv`, fingerprint-grouped five-fold CV (`StratifiedGroupKFold`, groups = `fp`), and a CV-selected 0.550 gate.
+2. State the held-out results: gate 92.0%, true-tumor subtype 75.6%, selected two-stage 75.3%, and direct SVM 75.8%. The 76.0% two-stage score uses the comparison threshold of 0.50.
+3. Identify the original-model evidence before presenting the 50-slice stress table, top-10 failure gallery, or `predict()` / MRI Slice Lab demo. Those use 38 features and a 0.50 gate.
+4. In a fresh runtime, run through model fitting, upload a public grayscale image and a color-encoded slice, and call `label, score, steps = predict(path)` followed by `show_steps(steps)`. Rehearse unfamiliar sizes and invalid inputs. These are rehearsal tasks, not checks claimed completed by the documentation update.
+5. Explain one gate miss, the subtype error, a Dice example, and the 75.3% shortcut diagnostic. Close with limitations and future work. Confirm whether the instructor accepts the published manual masks in place of team drawings.
+
+### Evaluation questions for the presentation
+
+- **Why present 75.3% rather than choose the higher 76.0%?** The 0.550 threshold was selected on training folds. Keep that choice after seeing the test results and label 0.50 as a comparison.
+- **Do the demo and the final results use the same models?** No. `predict()` uses original `final_gate` / `final_subtype` with 38 features; Section 7.2 uses `gate_final` / `subtype_final` with 31. The browser bundle also uses 38 features. The final models were not exported into the demo in this revision.
+- **Does 9/10 mean 90% of all errors are gate misses?** No. It describes only the ten highest-score original-model errors, not every misclassification.
+- **What does the worst subtype error show?** Meningioma slice `Te-me_169.jpg` is predicted as pituitary with a 99.6% model score. A high score does not guarantee the label is correct.
+- **What is the largest stress-test change?** Original-model accuracy falls from 78% to 56% under +10-degree rotation, a 22-point drop. The same 50 slices are reused.
+- **Were the Dice masks drawn by the team?** No. They are published manual annotations from Jun Cheng's collection via Srushrey's PNG conversion. Course acceptance of the substitution remains unresolved.
+- **Can classification be correct when Dice is poor?** Yes. Classification uses whole-brain and candidate features, while Dice tests pixel overlap of the heuristic candidate. They measure different outcomes.
+- **What do the confidence intervals establish?** They summarize bootstrap uncertainty for fixed held-out predictions. Overlapping intervals alone are not a paired significance test or proof of equivalence.
+- **What validation limitation remains despite grouped CV?** `fp` is not a patient ID. Cleaning medians are fitted before downstream folds, and model selection is not a fully nested validation study. Independent patient-level evaluation would strengthen the evidence.
+- **Which improvements are future work?** Better classical candidate selection, a larger reference/stress set, score calibration, external patient-level evaluation, and a verified export of the final cleaned models into the browser.

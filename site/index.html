@@ -155,6 +155,7 @@
     <section class="wrap section evidence" id="results" aria-labelledby="results-title">
       <div class="section-head"><div><p class="eyebrow"><span></span> Saved notebook evidence</p><h2 id="results-title">Test results, stress tests &amp; live demo</h2></div><p>Read the held-out classification results alongside the candidate-mask checks, synthetic stress tests, and errors behind the scores.</p></div>
       <nav class="evidence-nav" aria-label="Evaluation sections"><a href="#held-out">Held-out results</a><a href="#dice-results">Dice overlap</a><a href="#stress-tests">Stress tests</a><a href="#failure-gallery">Failure gallery</a><a href="#demo-details">Live demo</a><a href="#study-limits">Limitations</a></nav>
+      <aside class="evidence-note experiment-boundary" aria-label="Original and final experiment distinction"><h3>Two experiments, separate evidence</h3><p><strong>Final study:</strong> 31 cleaned features, 1,998 training slices, fingerprint-grouped CV, and selected gate 0.550. <strong>Original run:</strong> 38 features, 2,000 training slices, and gate 0.50. The saved stress tests, failure gallery, and live demo belong to the original run. Dice checks the fixed image-processing candidate, separately from classification.</p><a class="text-link" href="assets/course-report.pdf">Read the revised report (PDF) ↗</a> <a class="text-link" href="evaluation.html">Read the evaluation notes ↗</a></aside>
       <div class="evidence-heading" id="held-out"><h3>Held-out classification · Section 7.2</h3><p>600 test slices (150 per class), after fingerprint-grouped 5-fold cross-validation on the cleaned 31-feature table (<code>features_v2.csv</code>). The gate threshold of 0.550 was selected on training folds; the default 0.50 result is a separate comparison.</p></div>
       <div class="evidence-grid">
         <div class="results-card">
@@ -173,10 +174,21 @@
           </table>
           </div>
           <p>Stage 1 and end-to-end evaluation use all 600 slices; Stage 2 is tested on all 450 true tumor slices, independently of the gate. All three confusion matrices use the CV-selected gate threshold of <strong>0.550</strong> where applicable. Confidence intervals use 1,000 bootstrap resamples.</p>
-          <p><strong>Position &amp; pituitary (CV):</strong> Adding position features raised pituitary recall from <strong>70.0% → 75.2%</strong> and F1 from <strong>70.4% → 75.8%</strong> (overall 76.6% → 79.3%). The direct vs. two-stage gap falls inside the 95% confidence intervals.</p>
+          <p><strong>Position &amp; pituitary (training CV):</strong> Adding position features raised pituitary recall from <strong>70.0% → 75.2%</strong> and F1 from <strong>70.4% → 75.8%</strong> (overall 76.6% → 79.3%). Overlapping confidence intervals alone do not establish equivalence between direct and two-stage models. The size/crop/brightness row is the original diagnostic baseline on the same held-out split.</p>
         </div>
         <figure class="matrix"><div class="matrix-frame"><a href="assets/confusion-matrices.png"><img src="assets/confusion-matrices.png" alt="Section 7.2 confusion matrices: Stage 1 gate on 600 slices, Stage 2 on 450 true tumor slices, and end-to-end predictions on 600 slices at gate threshold 0.550" loading="lazy"></a></div><figcaption>Section 7.2 (<code>features_v2.csv</code>): Stage 1, Stage 2, and end-to-end predictions at <strong>t = 0.550</strong> (75.3% end-to-end balanced accuracy). Select the image to view full size.</figcaption></figure>
       </div>
+
+      <details class="failure-details" id="final-class-report"><summary>Final study: per-class end-to-end results at t = 0.550</summary><div class="results-card evidence-table-scroll" role="region" aria-label="Final per-class classification report" tabindex="0"><table><caption class="visually-hidden">Final Section 7.2 two-stage per-class results, threshold 0.550</caption><thead><tr><th scope="col">True class</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Support</th></tr></thead><tbody>
+        <tr><th scope="row">Glioma</th><td>76.9%</td><td>62.0%</td><td>68.6%</td><td>150</td></tr>
+        <tr><th scope="row">Meningioma</th><td>71.0%</td><td>65.3%</td><td>68.1%</td><td>150</td></tr>
+        <tr><th scope="row">Pituitary</th><td>73.7%</td><td>82.0%</td><td>77.6%</td><td>150</td></tr>
+        <tr><th scope="row">No tumor</th><td>79.3%</td><td>92.0%</td><td>85.2%</td><td>150</td></tr>
+      </tbody></table></div></details>
+      <details class="failure-details" id="original-classification"><summary>Original run: 38-feature classification results (Section 6)</summary><p class="evidence-detail-note">2,000 training slices, stratified five-fold tuning, and a 0.50 gate. Cells show accuracy, not balanced accuracy. These are the original results; Section 7.1 is a separate raw-feature retuning comparison, while Section 7.2 above is the final cleaned-feature study.</p><div class="results-card evidence-table-scroll" role="region" aria-label="Original classification results" tabindex="0"><table><caption class="visually-hidden">Original Section 6 accuracy on raw features.csv</caption><thead><tr><th scope="col">Original model</th><th scope="col">Gate (600)</th><th scope="col">Subtype (450)</th><th scope="col">Two-stage (600)</th><th scope="col">Direct (600)</th></tr></thead><tbody>
+        <tr><th scope="row">Random Forest</th><td>90.0%</td><td>71.8%</td><td>71.3%</td><td>72.5%</td></tr>
+        <tr><th scope="row">RBF SVM</th><td>91.8%</td><td>72.9%</td><td>73.8%</td><td>74.7%</td></tr>
+      </tbody></table></div></details>
 
       <section class="evidence-block" id="dice-results" aria-labelledby="dice-title">
         <div class="evidence-heading"><p class="eyebrow"><span></span> Localization check</p><h3 id="dice-title">Does the candidate overlap the manual mask?</h3><p>30 fixed reference image/mask pairs, 10 per tumor class. Dice = 2 × intersection / (candidate area + reference area), measured after mapping the candidate to the original pixel grid. A score of 1 means perfect overlap; 0 means none.</p></div>
@@ -231,22 +243,23 @@
           <div class="results-card evidence-table-scroll" role="region" aria-label="Failure case details" tabindex="0">
             <table>
               <caption class="visually-hidden">Original SVM failure gallery, ordered by model score. Image IDs refer to the Kaggle Testing folders.</caption>
-              <thead><tr><th scope="col">Image</th><th scope="col">True label</th><th scope="col">Prediction</th><th scope="col">Model score</th><th scope="col">Failed decision</th></tr></thead>
+              <thead><tr><th scope="col">Image</th><th scope="col">True label</th><th scope="col">Prediction</th><th scope="col">Model score</th><th scope="col">Failed decision</th><th scope="col">Observed candidate / discussion point</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Te-me_169.jpg</th><td>Meningioma</td><td>Pituitary</td><td>99.6%</td><td>Subtype</td></tr>
-                <tr><th scope="row">Te-gl_103.jpg</th><td>Glioma</td><td>No tumor</td><td>98.5%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-gl_15.jpg</th><td>Glioma</td><td>No tumor</td><td>95.9%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-gl_170.jpg</th><td>Glioma</td><td>No tumor</td><td>95.8%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-me_288.jpg</th><td>Meningioma</td><td>No tumor</td><td>95.5%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-me_86.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.8%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-me_19.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.4%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-me_274.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.4%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-pi_259.jpg</th><td>Pituitary</td><td>No tumor</td><td>94.3%</td><td>Gate false negative</td></tr>
-                <tr><th scope="row">Te-me_234.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.0%</td><td>Gate false negative</td></tr>
+                <tr><th scope="row">Te-me_169.jpg</th><td>Meningioma</td><td>Pituitary</td><td>99.6%</td><td>Subtype</td><td>Edge candidate, 1.4% of brain. A bright edge region does not establish subtype.</td></tr>
+                <tr><th scope="row">Te-gl_103.jpg</th><td>Glioma</td><td>No tumor</td><td>98.5%</td><td>Gate false negative</td><td>Base candidate, 0.8%. Inspect whether a small basal patch diverts measurements from the visible lesion.</td></tr>
+                <tr><th scope="row">Te-gl_15.jpg</th><td>Glioma</td><td>No tumor</td><td>95.9%</td><td>Gate false negative</td><td>Edge candidate, 2.4%. The outline captures a compact bright patch rather than the whole visible mass.</td></tr>
+                <tr><th scope="row">Te-gl_170.jpg</th><td>Glioma</td><td>No tumor</td><td>95.8%</td><td>Gate false negative</td><td>Base candidate, 0.5%. The selected low patch is small relative to the visible abnormal region.</td></tr>
+                <tr><th scope="row">Te-me_288.jpg</th><td>Meningioma</td><td>No tumor</td><td>95.5%</td><td>Gate false negative</td><td>Base candidate, 0.7%. Inspect the selected basal tissue against the visible upper lesion.</td></tr>
+                <tr><th scope="row">Te-me_86.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.8%</td><td>Gate false negative</td><td>Base candidate, 0.4%; brain/head ratio 0.32. Inspect mask coverage and candidate placement.</td></tr>
+                <tr><th scope="row">Te-me_19.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.4%</td><td>Gate false negative</td><td>Base candidate, 2.6%. The bright lower region can dominate the selected component.</td></tr>
+                <tr><th scope="row">Te-me_274.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.4%</td><td>Gate false negative</td><td>Edge candidate, 2.9%; ring contrast +0.47. Bright contrast alone did not prevent rejection.</td></tr>
+                <tr><th scope="row">Te-pi_259.jpg</th><td>Pituitary</td><td>No tumor</td><td>94.3%</td><td>Gate false negative</td><td>Center candidate, 0.7%; ring contrast +0.53. Inspect the full feature vector.</td></tr>
+                <tr><th scope="row">Te-me_234.jpg</th><td>Meningioma</td><td>No tumor</td><td>94.0%</td><td>Gate false negative</td><td>Base candidate, 2.6%; ring contrast +0.39. Compare selected tissue with the upper abnormal region.</td></tr>
               </tbody>
             </table>
           </div>
         </details>
+        <p class="evidence-detail-note">The failed stage and measurements are recorded outputs. Visual interpretations are inspection hypotheses, not proven causes. These gallery slices do not have manual reference contours.</p>
       </section>
 
       <section class="evidence-block" id="demo-details" aria-labelledby="demo-title">
@@ -262,11 +275,11 @@ show_steps(steps)</code></pre><p><code>predict()</code> uses the original 38-fea
       <section class="evidence-block" id="study-limits" aria-labelledby="limits-title">
         <div class="evidence-heading"><p class="eyebrow"><span></span> Limitations &amp; future work</p><h3 id="limits-title">What these experiments can support</h3></div>
         <div class="evidence-grid">
-          <article class="evidence-note"><h4>Current limits</h4><ul><li>Patient IDs are absent. Fingerprint screening reduces duplicate overlap but cannot verify a patient-independent split.</li><li>The size, crop, and brightness baseline reached 75.3%, matching the chosen two-stage study result. Dataset shortcuts may explain part of the apparent performance.</li><li>Bright-region segmentation has weak Dice overlap, and location coordinates mix axial, coronal, and sagittal views.</li><li>The stress test uses only 50 slices; the manual-mask check uses only 30 published references. Neither establishes clinical reliability.</li><li>Model scores are not calibrated end-to-end correctness probabilities. This remains an educational slice-classification project.</li></ul></article>
+          <article class="evidence-note"><h4>Current limits</h4><ul><li>Patient IDs are absent. Fingerprint screening reduces duplicate overlap but cannot verify a patient-independent split.</li><li>The size, crop, and brightness baseline reached 75.3%, matching the chosen two-stage study result. Dataset shortcuts may explain part of the apparent performance.</li><li>Bright-region segmentation has weak Dice overlap, and location coordinates mix axial, coronal, and sagittal views.</li><li>The stress test uses only 50 slices; the manual-mask check uses only 30 published references. Neither establishes clinical reliability.</li><li>Cleaning medians were fitted on the full training split before downstream CV. Scaling stays within folds; fully fold-isolated imputation and nested selection would strengthen CV evidence.</li><li>Model scores are not calibrated end-to-end correctness probabilities. This remains an educational slice-classification project.</li></ul></article>
           <article class="evidence-note"><h4>Next experiments</h4><ul><li>Evaluate an independent dataset with patient-level splits and report performance by orientation and acquisition source.</li><li>Improve and evaluate classical candidate segmentation on a larger annotated set, and verify whether the published masks meet the course's team-drawn-mask requirement.</li><li>Repeat the perturbation study on more held-out slices and evaluate the cleaned-feature models separately.</li><li>Fit and assess score calibration using training/validation data, keeping the final test set reserved for evaluation.</li><li>Bring the cleaned-feature preprocessing and fitted models into the browser demo, then verify its predictions against the notebook.</li></ul></article>
         </div>
       </section>
-      <div class="project-links"><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/methodology.md">Code walkthrough ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/brain_tumor_template.ipynb">Colab notebook ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/report.pdf">Course report ↗</a></div>
+      <div class="project-links"><a href="evaluation.html">Evaluation notes ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/website/docs/methodology.md">Code walkthrough ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/website/brain_tumor_template.ipynb">Colab notebook ↗</a><a href="assets/course-report.pdf">Revised course report (PDF) ↗</a></div>
     </section>
   </main>
   <footer class="footer"><div class="wrap footer-content"><div><a class="brand" href="#top"><span class="scan-icon" aria-hidden="true"></span>MRI Slice Lab</a><p>Educational course project. Not for medical use or diagnosis.</p></div><div><strong>Supervised by Dr. Hagar Loay and Dr. Ahmed Hamza</strong><p>Example images from Masoud Nickparvar, <a href="https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset">Brain Tumor MRI Dataset</a>, CC BY 4.0.</p></div></div></footer>
