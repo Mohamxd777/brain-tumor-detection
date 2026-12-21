@@ -30,10 +30,17 @@
         <dl class="credit"><dt>Supervised by</dt><dd>Dr. Hagar Loay <span>·</span> Dr. Ahmed Hamza</dd></dl>
       </div>
       <figure class="hero-figure">
-        <div class="hero-top"><span><i></i> MRI PIPELINE PREVIEW</span><span>EXAMPLE SLICE</span></div>
-        <div class="hero-pair">
-          <div><img src="assets/hero-original.webp" alt="Original grayscale brain MRI slice" fetchpriority="high"><span>Original slice</span></div>
-          <div><img src="assets/hero-overlay.webp" alt="The same MRI with the computed candidate outlined in cyan" fetchpriority="high"><span>Candidate outline</span></div>
+        <div class="hero-top"><span><i></i> MRI PIPELINE PREVIEW</span><span>DRAG TO COMPARE</span></div>
+        <div class="hero-wipe" id="hero-wipe">
+          <img src="assets/hero-overlay.webp" alt="Brain MRI slice with the computed candidate outlined in cyan" fetchpriority="high">
+          <img id="hero-before" class="before-image" src="assets/hero-original.webp" alt="Original grayscale brain MRI slice" fetchpriority="high">
+          <div class="divider" id="hero-divider" aria-hidden="true"></div>
+          <span class="hero-tag left">Original</span>
+          <span class="hero-tag right">Candidate outline</span>
+        </div>
+        <div class="hero-slider">
+          <label for="hero-reveal" class="visually-hidden">Compare original MRI with candidate outline</label>
+          <input type="range" id="hero-reveal" min="0" max="100" value="46" aria-label="Compare original MRI with candidate outline">
         </div>
         <figcaption>The cyan contour marks the pipeline's selected bright region.</figcaption>
       </figure>
@@ -43,29 +50,60 @@
     </div>
 
     <section class="wrap section" id="lab" aria-labelledby="lab-title">
-      <div class="section-head"><div><p class="eyebrow"><span></span> Interactive experiment</p><h2 id="lab-title">Slice lab</h2></div><p>Upload a slice or draw a held-out sample, choose a method, and inspect each intermediate image.</p></div>
-      <p class="notice"><span aria-hidden="true">ⓘ</span><strong>Educational course project. Not for medical use or diagnosis.</strong> Use only public or anonymized images. Uploaded files are processed in your browser.</p>
+      <div class="section-head"><div><p class="eyebrow"><span></span> Interactive experiment</p><h2 id="lab-title">Slice lab</h2></div><p>Upload a slice or pick a held-out sample, tune pipeline parameters or perturbations, and inspect every stage.</p></div>
+      <p class="notice"><span aria-hidden="true">ⓘ</span><strong>Educational course project. Not for medical use or diagnosis.</strong> Use only public or anonymized images. Uploaded files are processed locally in your browser.</p>
       <div class="lab-grid">
         <aside class="controls" aria-label="Slice and method controls">
           <h3>Input slice</h3>
           <label class="drop" id="drop" for="upload"><span aria-hidden="true">↑</span><strong>Upload an image</strong><small>JPEG, PNG, or WebP · up to 10 MB</small></label>
           <input id="upload" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
           <button id="random" class="button secondary full" type="button">Random sample <span aria-hidden="true">⤨</span></button>
+          <div class="class-pills" id="class-pills" role="group" aria-label="Pick a held-out sample by class">
+            <button type="button" data-class="glioma">Glioma</button>
+            <button type="button" data-class="meningioma">Meningioma</button>
+            <button type="button" data-class="pituitary">Pituitary</button>
+            <button type="button" data-class="notumor">No tumor</button>
+          </div>
           <p id="source" class="source">Loading held-out examples…</p>
 
           <div class="rule"></div>
           <h3>Processing settings</h3>
           <label for="normalization">Normalization</label>
           <select id="normalization"><option value="stretch">Percentile stretch</option><option value="hist_eq">Histogram equalization</option><option value="clahe">CLAHE</option></select>
+          <label for="perturbation">Robustness perturbation</label>
+          <select id="perturbation">
+            <option value="none">None (original slice)</option>
+            <option value="noise">Gaussian noise (σ = 12)</option>
+            <option value="dim">30% dimmer</option>
+            <option value="bright">30% brighter</option>
+            <option value="blur">5 × 5 Gaussian blur</option>
+            <option value="rot_m10">Rotate −10°</option>
+            <option value="rot_p10">Rotate +10°</option>
+          </select>
           <label for="family">Classifier</label>
           <select id="family"><option value="svm">RBF SVM</option><option value="forest">Random Forest</option></select>
           <label for="route">Classification route</label>
           <select id="route"><option value="cascade">Two-stage</option><option value="direct">Direct four-class</option></select>
+
+          <details class="dip-params">
+            <summary>Pipeline parameters</summary>
+            <div class="param-row">
+              <label for="tumor-pct">Bright percentile <strong id="tumor-pct-val">95%</strong></label>
+              <input id="tumor-pct" type="range" min="90" max="99" step="0.5" value="95">
+            </div>
+            <div class="param-row">
+              <label for="erosion-frac">Skull erosion <strong id="erosion-frac-val">0.08</strong></label>
+              <input id="erosion-frac" type="range" min="0.04" max="0.14" step="0.01" value="0.08">
+            </div>
+            <button id="reset-params" type="button" class="text-btn">Reset to notebook defaults</button>
+          </details>
+
           <button id="run" class="button primary full" type="button" disabled>Run pipeline <span aria-hidden="true">→</span></button>
-          <p class="control-note">Both classifiers use models fitted on the stretch-normalized training features.</p>
+          <p class="control-note">Models were fitted on stretch-normalized training features with default thresholds (95%, 0.08).</p>
         </aside>
 
         <div class="workspace" id="workspace" aria-busy="false">
+          <div class="progress-track" id="progress-track" hidden><span class="progress-fill" id="progress-fill"></span></div>
           <div class="workspace-top"><div><span class="live-dot"></span><strong>Image viewer</strong></div><span id="dimensions">Grayscale MRI</span></div>
           <div id="stage-tabs" class="stage-tabs" role="group" aria-label="Pipeline stages"></div>
           <div class="viewer" id="viewer">
@@ -76,13 +114,21 @@
             </div>
             <div id="output" class="output" hidden></div>
           </div>
-          <div class="viewer-caption"><div><h3 id="stage-title">Original slice</h3><p id="stage-description">The input image is decoded in grayscale before the pipeline runs.</p></div><div class="stage-navigation"><button id="prev" aria-label="Previous stage" disabled type="button">←</button><button id="next" aria-label="Next stage" disabled type="button">→</button></div></div>
+          <div id="histogram-panel" class="histogram-panel" hidden></div>
+          <div class="viewer-caption">
+            <div><h3 id="stage-title">Original slice</h3><p id="stage-description">The input image is decoded in grayscale before the pipeline runs.</p></div>
+            <div class="stage-navigation">
+              <button id="download-overlay" class="download-btn" type="button" hidden title="Download candidate outline PNG">Download PNG</button>
+              <button id="prev" aria-label="Previous stage" disabled type="button">←</button>
+              <button id="next" aria-label="Next stage" disabled type="button">→</button>
+            </div>
+          </div>
           <div id="reveal-control" class="reveal-control" hidden><label for="reveal">Original ↔ outline</label><input type="range" id="reveal" value="15" min="0" max="100" aria-label="Reveal original slice over candidate outline"></div>
-          <p id="status" class="status" role="status" aria-live="polite">Select a sample or upload a slice to begin.</p>
+          <p id="status" class="status" role="status" aria-live="polite">Select a sample or upload a slice to begin. Use ← / → keys to step through stages.</p>
         </div>
       </div>
       <div class="compare">
-        <div class="compare-head"><div><h3>Compare normalization</h3><p>Run a second method on the same slice. The selected classifier and route are held fixed.</p></div>
+        <div class="compare-head"><div><h3>Compare normalization</h3><p>Run a second method on the same slice. The selected classifier, route, perturbation, and thresholds are held fixed.</p></div>
           <div class="compare-controls"><label for="compare-method" class="visually-hidden">Second normalization method</label><select id="compare-method"><option value="hist_eq">Histogram equalization</option><option value="stretch">Percentile stretch</option><option value="clahe">CLAHE</option></select><button id="compare-run" type="button" class="button secondary" disabled>Compare <span aria-hidden="true">⇄</span></button></div>
         </div>
         <div id="comparison" class="compare-grid" hidden></div>
@@ -108,7 +154,7 @@
           <table><caption class="visually-hidden">Held-out model accuracy</caption><thead><tr><th>Model</th><th>Tumor gate</th><th>Two-stage</th><th>Direct</th></tr></thead><tbody><tr><th scope="row">Random Forest</th><td>90.0%</td><td>71.3%</td><td>72.5%</td></tr><tr><th scope="row">RBF SVM</th><td>91.8%</td><td>73.8%</td><td>74.7%</td></tr><tr><th scope="row">Size + brightness</th><td>—</td><td>—</td><td>75.3%</td></tr></tbody></table>
           <p>The shortcut baseline scored highest on this test. The published-mask Dice check also found low overlap between the selected bright regions and manual contours.</p>
         </div>
-        <figure class="matrix"><img src="assets/confusion-matrices.png" alt="Confusion matrices for the SVM binary gate, subtype classifier, and end-to-end predictions" loading="lazy"><figcaption>From left to right: binary gate, subtype classification, and two-stage classification.</figcaption></figure>
+        <figure class="matrix"><div class="matrix-frame"><img src="assets/confusion-matrices.png" alt="Confusion matrices for the SVM binary gate, subtype classifier, and end-to-end predictions" loading="lazy"></div><figcaption>From left to right: binary gate, subtype classification, and two-stage classification.</figcaption></figure>
       </div>
       <div class="project-links"><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/methodology.md">Code walkthrough ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/brain_tumor_template.ipynb">Colab notebook ↗</a><a href="https://github.com/Mohamxd777/brain-tumor-detection/blob/finished-work/docs/report.pdf">Course report ↗</a></div>
     </section>

@@ -25,6 +25,35 @@ def read_slice(data):
     return gray
 
 
+def apply_perturbation(gray, kind):
+    if kind == "none":
+        return gray
+    if kind == "noise":
+        rng = np.random.default_rng(42)
+        return np.clip(gray.astype(np.float32) + rng.normal(0, 12, gray.shape), 0, 255).astype(np.uint8)
+    if kind == "dim":
+        return np.clip(gray.astype(np.float32) * 0.7, 0, 255).astype(np.uint8)
+    if kind == "bright":
+        return np.clip(gray.astype(np.float32) * 1.3, 0, 255).astype(np.uint8)
+    if kind == "blur":
+        return cv2.GaussianBlur(gray, (5, 5), 0)
+    if kind in {"rot_m10", "rot_p10"}:
+        h, w = gray.shape
+        deg = -10 if kind == "rot_m10" else 10
+        matrix = cv2.getRotationMatrix2D(((w - 1) / 2, (h - 1) / 2), deg, 1.0)
+        return cv2.warpAffine(gray, matrix, (w, h))
+    raise ValueError("Choose a supported perturbation.")
+
+
+def nonzero_histogram(image, bins=32):
+    vals = image[image > 0]
+    if vals.size == 0:
+        return [0.0] * bins
+    counts, _ = np.histogram(vals, bins=bins, range=(0, 256))
+    peak = max(1, int(counts.max()))
+    return [round(float(c) / peak, 4) for c in counts]
+
+
 def png(image):
     if image.dtype == bool:
         image = image.astype(np.uint8) * 255
@@ -56,13 +85,24 @@ def score_models(row):
     return results
 
 
-def analyze(data, normalizer):
+def analyze(data, normalizer, tumor_percentile=95.0, erosion_frac=0.08, perturbation="none"):
     if normalizer not in {"stretch", "hist_eq", "clahe"}:
         raise ValueError("Choose a supported normalization method.")
-    gray = read_slice(data)
-    pipeline.NORM_METHOD = normalizer
-    steps = pipeline.process_image(gray)
-    features = pipeline.extract_features(steps)
+    gray = apply_perturbation(read_slice(data), perturbation)
+    orig_norm = pipeline.NORM_METHOD
+    orig_pct = pipeline.TUMOR_PERCENTILE
+    orig_ero = pipeline.EROSION_FRAC
+    try:
+        pipeline.NORM_METHOD = normalizer
+        pipeline.TUMOR_PERCENTILE = float(np.clip(tumor_percentile, 85.0, 99.5))
+        pipeline.EROSION_FRAC = float(np.clip(erosion_frac, 0.03, 0.16))
+        steps = pipeline.process_image(gray)
+        features = pipeline.extract_features(steps)
+    finally:
+        pipeline.NORM_METHOD = orig_norm
+        pipeline.TUMOR_PERCENTILE = orig_pct
+        pipeline.EROSION_FRAC = orig_ero
+
     row = pd.DataFrame([features], columns=BUNDLE["features"])
     overlay = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
     mask = pipeline.to_original(steps["candidate"], steps)
@@ -71,6 +111,16 @@ def analyze(data, normalizer):
     frames = {key: png(steps[key]) for key in
               ("original", "cropped", "denoised", "normalized", "head", "brain", "candidate")}
     frames["overlay"] = png(overlay)
-    return json.dumps({"frames": frames, "results": score_models(row), "location": steps["location"],
-                       "features": {key: float(value) for key, value in features.items()},
-                       "width": gray.shape[1], "height": gray.shape[0]})
+    histograms = {
+        "before": nonzero_histogram(steps["denoised"]),
+        "after": nonzero_histogram(steps["normalized"]),
+    }
+    return json.dumps({
+        "frames": frames,
+        "histograms": histograms,
+        "results": score_models(row),
+        "location": steps["location"],
+        "features": {key: float(value) for key, value in features.items()},
+        "width": gray.shape[1],
+        "height": gray.shape[0],
+    })
