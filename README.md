@@ -118,7 +118,8 @@ On the 50-slice robustness check, two-stage SVM accuracy dropped from **78.0%** 
 | File | What to use it for |
 | --- | --- |
 | [`brain_tumor_template.ipynb`](brain_tumor_template.ipynb) | Run the full pipeline, inspect saved figures, or classify one uploaded slice. |
-| [`features.csv`](features.csv) | Inspect the 2,600 labeled feature rows (38 features + `image`, `label`, `split`). |
+| [`features.csv`](features.csv) | Inspect the 2,600 raw labeled feature rows (38 features + `image`, `label`, `split`). |
+| [`features_v2.csv`](features_v2.csv) | Cleaned 2,598-row feature table (`1,998` train, `600` test, 31 features + `fp`, `location`, `split`). |
 | [`docs/methodology.md`](docs/methodology.md) | Follow all 22 code cells and see where every feature and metric comes from. |
 | [`docs/report.pdf`](docs/report.pdf) | Read the five-page submission report with experiment design, results, limitations, and error examples. |
 | [`docs/report_sections_A4.md`](docs/report_sections_A4.md) | Updated Dataset & Features report sections (pages 1–2) reflecting `features_v2.csv`, location counts, and v2 ablation. |
